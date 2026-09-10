@@ -3826,6 +3826,42 @@ test("a state-version migration still remembers the last live model", async () =
 	uninstallCursorProvider();
 });
 
+test("includeKimi:false stops the credential-less kimi spare slot from being republished into models.json", async () => {
+	// models.json lives in the shared AGENT_DIR and earlier tests leave slots behind, so the
+	// absence assertion below only means anything from a clean file.
+	rmSync(MODELS, { force: true });
+	const t = setup({ accounts: ONE_ACCOUNT, config: { includeKimi: false } });
+	await t.fire("session_start");
+	await wait(120);
+
+	// The user has no Kimi account at all. With the family managed (the default) a spare
+	// `kimi-coding-account-2` is conjured for the next /login and rewritten into models.json on
+	// every run, so it can never be deleted by hand. Opting out must leave the file clean.
+	const modelsJson = JSON.parse(readFileSync(MODELS, "utf8"));
+	assert.equal(modelsJson.providers?.["kimi-coding-account-2"], undefined);
+
+	await t.command("status");
+	const status = t.rec.notifies.find((message) =>
+		message.includes("Registered login slots"),
+	);
+	assert.ok(status, "status output should be produced");
+	assert.doesNotMatch(status, /kimi-coding-account-\d/);
+	await t.fire("session_shutdown");
+});
+
+test("includeKimi defaults on, so a logged-in kimi account still gets its slot", async () => {
+	rmSync(MODELS, { force: true });
+	const t = setup({
+		accounts: {
+			"kimi-coding": { type: "oauth", access: "k", refresh: "kr" },
+			"kimi-coding-account-2": { type: "oauth", access: "k2", refresh: "kr2" },
+		},
+	});
+	await t.fire("session_start");
+	const modelsJson = JSON.parse(readFileSync(MODELS, "utf8"));
+	assert.ok(modelsJson.providers?.["kimi-coding-account-2"]);
+});
+
 test("a logged-in kimi slot is provisioned into models.json so bare children resolve it natively", async () => {
 	const t = setup({
 		accounts: {
