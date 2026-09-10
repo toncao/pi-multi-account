@@ -226,6 +226,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A healthy Cursor account no longer runs Pi's native compaction.** Native compact uses the session model; on Cursor that is another silent Grok Run behind "Compacting context…". The summary is generated on a non-Cursor live account, or cancelled if none exists.
 - **`/multi-account status` now hashes vendored `cursor/*.ts`.** Changing the Cursor proxy used to keep the same source fingerprint, so a running Pi could look up to date after a restart was required.
 
+## [Unreleased]
+
+- Added `includeKimi` (default `true`) so installations that do not use Kimi Coding can stop discovery and prevent the credential-less spare login slot from being regenerated in `models.json`.
+
 ## [1.21.3] — 2026-09-05
 
 - Provider-level payload shaping now covers independent Pi callers: Anthropic base/alias OAuth, Qwen base/alias role compatibility and Cursor session isolation. Native-wire fixtures and clean installed-Pi activation verify the boundary.

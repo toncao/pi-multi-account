@@ -403,6 +403,14 @@ type ProviderFailoverConfig = {
 	/** Opt-in: new terminal sessions follow the last successful foreground model across projects. */
 	followLastSuccessfulModel?: boolean;
 	/**
+	 * Manage the Kimi coding family at all. Unlike anthropic/codex, the kimi family pre-creates a
+	 * spare `kimi-coding-account-2` slot with no credential behind it so the next interactive
+	 * `/login` has somewhere to land, and that spare is re-published into models.json on every run.
+	 * Off is for someone who never intends to log a Kimi account in and does not want the slot
+	 * regenerated.
+	 */
+	includeKimi?: boolean;
+	/**
 	 * Serve OAuth rotation slots to extension-free children through a parent-owned loopback
 	 * route. Off means such a child cannot use those accounts at all and silently reroutes to
 	 * whichever provider Pi finds first.
@@ -533,6 +541,7 @@ type RuntimeConfig = Required<
 		| "includeCursor"
 		| "antigravitySubscription"
 		| "followLastSuccessfulModel"
+		| "includeKimi"
 		| "childProxy"
 		| "onlyActive"
 		| "neverFailoverProviders"
@@ -1717,6 +1726,7 @@ const DEFAULT_CONFIG: ProviderFailoverConfig = {
 	includeCursor: true,
 	antigravitySubscription: true,
 	followLastSuccessfulModel: false,
+	includeKimi: true,
 	childProxy: true,
 	neverFailoverProviders: [],
 	excludedProviders: [],
@@ -1879,6 +1889,7 @@ function normalizeConfig(raw: ProviderFailoverConfig): RuntimeConfig {
 		includeCursor: raw.includeCursor ?? true,
 		antigravitySubscription: raw.antigravitySubscription !== false,
 		followLastSuccessfulModel: raw.followLastSuccessfulModel === true,
+		includeKimi: raw.includeKimi ?? true,
 		childProxy: raw.childProxy ?? true,
 		onlyActive: raw.onlyActive ?? false,
 		neverFailoverProviders: stringArray(raw.neverFailoverProviders),
@@ -6294,6 +6305,7 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 			if (family === "ollama" && !config.includeOllama) continue;
 			if (family === "cursor" && !config.includeCursor) continue;
 			if (family === "openai" && (!nativeOpenAI || !isOpenAIChatGPTCredential(entry))) continue;
+			if (family === "kimi-coding" && !config.includeKimi) continue;
 			if (!isEntryUsable(entry)) continue;
 			if (isInvalidated(id)) continue;
 			byFamily[family].push(id);
@@ -6489,12 +6501,17 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 		// entry — cursor used to conjure a spare `cursor-account-2` out of nothing, so /login
 		// offered a slot no provider could serve. Only offer cursor slots once the provider
 		// is actually on disk.
+		// Kimi is gated the same way for a different reason: the family always pre-creates a
+		// credential-less spare slot (see below) and republishes it into models.json every run, so a
+		// user with no Kimi account can never get rid of `kimi-coding-account-2`.
+		// `includeKimi: false` is the off switch; it defaults to true, so existing installs are
+		// unaffected.
 		const cursorAvailable = config.includeCursor && isCursorProviderInstalled();
 		const families: ProviderFamily[] = [
 			"anthropic",
 			"openai-codex",
 			...(nativeOpenAI ? (["openai"] as const) : []),
-			"kimi-coding",
+			...(config.includeKimi ? (["kimi-coding"] as const) : []),
 			...(cursorAvailable ? (["cursor"] as const) : []),
 			"ollama",
 			"qwen",

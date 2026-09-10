@@ -5425,6 +5425,46 @@ test("a state-version migration still remembers the last live model", async () =
 	uninstallCursorProvider();
 });
 
+test("includeKimi:false stops the credential-less kimi spare slot from being republished into models.json", async () => {
+	// models.json lives in the shared AGENT_DIR and earlier tests leave slots behind, so the
+	// absence assertion below only means anything from a clean file.
+	rmSync(MODELS, { force: true });
+	const t = setup({ accounts: ONE_ACCOUNT, config: { includeKimi: false } });
+	await t.fire("session_start");
+	await wait(120);
+
+	// The user has no Kimi account at all. Opting out of the family must leave models.json clean
+	// and stop offering a spare `kimi-coding-account-2` login slot.
+	const modelsJson = JSON.parse(readFileSync(MODELS, "utf8"));
+	assert.equal(modelsJson.providers?.["kimi-coding-account-2"], undefined);
+	assert.equal(t.providerConfigs.has("kimi-coding-account-2"), false);
+
+	await t.command("status");
+	const status = t.rec.notifies.find((message) =>
+		message.includes("Registered login slots"),
+	);
+	assert.ok(status, "status output should be produced");
+	assert.doesNotMatch(status, /kimi-coding-account-\d/);
+	await t.fire("session_shutdown");
+});
+
+test("includeKimi defaults on, so a logged-in kimi OAuth account still gets its login slot", async () => {
+	rmSync(MODELS, { force: true });
+	const t = setup({
+		accounts: {
+			"kimi-coding": { type: "oauth", access: "k", refresh: "kr" },
+			"kimi-coding-account-2": { type: "oauth", access: "k2", refresh: "kr2" },
+		},
+	});
+	try {
+		await t.fire("session_start");
+		assert.ok(t.providerConfigs.has("kimi-coding-account-2"), "the OAuth slot stays registered for /login and failover");
+		// OAuth slots are served through the parent-owned route and never published statically.
+		const providers = existsSync(MODELS) ? JSON.parse(readFileSync(MODELS, "utf8")).providers ?? {} : {};
+		assert.equal(providers["kimi-coding-account-2"], undefined);
+	} finally { await t.fire("session_shutdown"); }
+});
+
 test("Kimi OAuth and empty spare slots never pollute the static registry", async () => {
 	for (const childProxy of [false, true]) {
 		for (const accounts of [ONE_ACCOUNT, {
