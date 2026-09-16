@@ -3161,6 +3161,93 @@ test("session_start restores lastUserModel after Pi falls back to anthropic/clau
 	uninstallCursorProvider();
 });
 
+test("a background telemetry write never imports another Pi window's model into this session", async () => {
+	const originalFetch = globalThis.fetch;
+	globalThis.fetch = (async () =>
+		new Response(
+			JSON.stringify({
+				plan_type: "plus",
+				email: "bob@example.com",
+				rate_limit: {
+					allowed: true,
+					primary_window: {
+						used_percent: 25,
+						limit_window_seconds: 18_000,
+						reset_at: Math.floor(Date.now() / 1000) + 3600,
+					},
+				},
+			}),
+			{ status: 200 },
+		)) as typeof fetch;
+	try {
+		const t = setup({
+			accounts: {
+				anthropic: { type: "oauth", access: "a", refresh: "ar" },
+				"openai-codex": {
+					type: "oauth",
+					access: "c",
+					refresh: "cr",
+					accountId: "workspace-id",
+				},
+			},
+			current: { provider: "anthropic", id: "claude-opus-4-8" },
+			seedState: {
+				stateVersion: 5,
+				lastUserModel: { provider: "anthropic", id: "claude-opus-4-8" },
+				lastModelByFamily: { anthropic: "claude-opus-4-8" },
+				exhaustedUntilByProvider: {},
+				exhaustedUntilByModel: {},
+				invalidatedByProvider: {},
+				lastProbeAtByProvider: {},
+				lastSwitches: [],
+			},
+		});
+		await t.fire("session_start", { reason: "startup" });
+
+		// The user of THIS window picks a model by hand.
+		await t.setModel("openai-codex", "gpt-5.5");
+		assert.deepEqual(t.readState().lastUserModel, {
+			provider: "openai-codex",
+			id: "gpt-5.5",
+		});
+
+		// ANOTHER live Pi window saves its own live model into the shared state file.
+		const shared = t.readState();
+		writeFileSync(
+			STATE,
+			JSON.stringify({
+				...shared,
+				lastUserModel: { provider: "anthropic", id: "claude-opus-4-8" },
+				lastModelByFamily: { anthropic: "claude-opus-4-8" },
+			}),
+		);
+
+		// An ordinary telemetry write in THIS window (the usage/catalog sweep).
+		await t.command("accounts refresh");
+
+		// The other window's saved choice must survive in the shared file...
+		assert.deepEqual(
+			t.readState().lastUserModel,
+			{ provider: "anthropic", id: "claude-opus-4-8" },
+			"an ordinary telemetry write must not roll back the model another window saved",
+		);
+
+		// ...and it must never replace the model the user selected HERE.
+		await t.input("keep working");
+		assert.deepEqual(
+			t.ctx.model,
+			{ provider: "openai-codex", id: "gpt-5.5" },
+			`this session must stay on its own selected model; setModels=${t.rec.setModels.join(",")}`,
+		);
+		assert.ok(
+			!t.rec.notifies.some((message) => message.includes("restored")),
+			"no remembered-model restoration may run against the live selection",
+		);
+	} finally {
+		globalThis.fetch = originalFetch;
+	}
+});
+
 test("explicit CLI model wins over remembered startup state and is not remembered on shutdown", async () => {
 	const t = setup({
 		accounts: {

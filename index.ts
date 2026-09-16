@@ -4534,6 +4534,20 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 				codexModelCatalogByProvider.entries(),
 			),
 		};
+		// The live model/thinking intent of THIS session. The file is shared with every other Pi
+		// window, so the merge below keeps the file's copy of these fields (never roll back a choice
+		// another window saved) — but this process must keep its OWN. Adopting the file's copy is how
+		// a background usage/catalog write imported the model another window had just selected, which
+		// restoreRememberedModel then "restored" over the model this user actually chose here, on
+		// their next prompt. Only rememberUserModel (writeUserPreferences) changes this session's
+		// intent; telemetry never does.
+		const sessionPreferences = options.writeUserPreferences
+			? undefined
+			: {
+					lastUserModel: persistedState.lastUserModel,
+					lastUserThinkingLevel: persistedState.lastUserThinkingLevel,
+					lastModelByFamily: persistedState.lastModelByFamily,
+				};
 		// Every Pi window and delegated child shares this file. Preserve another live session's
 		// pending marker on ordinary writes, and let an explicit clear remove only a marker owned by
 		// this session. Otherwise an old wake timer can erase a newer session's held message.
@@ -4612,7 +4626,10 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 		} catch {
 			logEvent("state_write_deferred", { reason: "storage_unavailable_or_busy" });
 		}
-		persistedState = next;
+		// The file keeps whatever the other windows agreed on; this session keeps its own intent.
+		persistedState = sessionPreferences
+			? { ...next, ...sessionPreferences }
+			: next;
 	}
 
 	function lastProbeMap() {
