@@ -33,7 +33,7 @@
  * A flat, ordered list of provider GROUPS. A group is a managed family (`anthropic`,
  * `openai-codex`, `kimi-coding`, `cursor`, `qwen`, `ollama`) or the base id of anything else the
  * user is logged in to (`openrouter`, `zai`, `minimax`, …) — numbered rotation slots of the same
- * account (`openai-codex-account-3`) all collapse to one group, because preferring one slot over
+ * account (`openai-codex-3`) all collapse to one group, because preferring one slot over
  * its sibling is rotation's job, not the ladder's.
  *
  * Three rules, and they are deliberately narrow:
@@ -106,7 +106,7 @@ const ALIASES: Record<string, string> = {
 /**
  * Reduce anything the user or the runtime might say to one group name.
  *
- * Handles a bare family, a numbered rotation slot (`kimi-coding-account-2`), a provider/model
+ * Handles a bare family, a numbered rotation slot (`kimi-coding-2`), a provider/model
  * pair (`openai-codex/gpt-5.6-sol`), and the common nicknames above. Unknown names pass through
  * normalised rather than being rejected: a provider this build has never heard of is exactly the
  * case the old `ProviderFamily[]` type made unrankable, and it must be rankable now.
@@ -118,7 +118,7 @@ export function normalizeGroup(raw: string): string {
     .trim()
     .toLowerCase();
   if (!first) return "";
-  const base = first.replace(/-account-\d+$/, "");
+  const base = first.replace(/(?:-account)?-\d+$/, "");
   if ((MANAGED_GROUPS as readonly string[]).includes(base)) return base;
   const alias = ALIASES[base.replace(/[^a-z0-9]/g, "")];
   return alias ?? base;

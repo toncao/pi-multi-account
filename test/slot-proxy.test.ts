@@ -25,8 +25,8 @@ import {
 } from "../slot-proxy.ts";
 
 const ROUTES = new Map<string, ProxyRoute>([
-	["anthropic-account-2", { slotId: "anthropic-account-2", family: "anthropic" }],
-	["openai-codex-account-4", { slotId: "openai-codex-account-4", family: "codex" }],
+	["anthropic-2", { slotId: "anthropic-2", family: "anthropic" }],
+	["openai-codex-4", { slotId: "openai-codex-4", family: "codex" }],
 ]);
 const withKey = (key = PROXY_PLACEHOLDER_KEY) => ({ authorization: `Bearer ${key}` });
 
@@ -35,12 +35,12 @@ const withKey = (key = PROXY_PLACEHOLDER_KEY) => ({ authorization: `Bearer ${key
 // ---------------------------------------------------------------------------
 
 test("a slot route splits into the slot and the path to forward", () => {
-	assert.deepEqual(parseProxyPath("/anthropic-account-2/v1/messages"), {
-		slotId: "anthropic-account-2",
+	assert.deepEqual(parseProxyPath("/anthropic-2/v1/messages"), {
+		slotId: "anthropic-2",
 		rest: "/v1/messages",
 	});
-	assert.deepEqual(parseProxyPath("/openai-codex-account-4/codex/responses?stream=1"), {
-		slotId: "openai-codex-account-4",
+	assert.deepEqual(parseProxyPath("/openai-codex-4/codex/responses?stream=1"), {
+		slotId: "openai-codex-4",
 		rest: "/codex/responses?stream=1",
 	});
 	// A bare slot with no path is legitimate; it forwards to the upstream root.
@@ -56,8 +56,8 @@ test("anything that is not a slot route is refused rather than guessed at", () =
 test("a path trying to climb out of its slot is refused, not normalised", () => {
 	// Normalising is where traversal bugs live; there is no caller that needs `..`.
 	for (const url of [
-		"/anthropic-account-2/../openai-codex-account-4/v1",
-		"/anthropic-account-2/v1/%2E%2E/admin",
+		"/anthropic-2/../openai-codex-4/v1",
+		"/anthropic-2/v1/%2E%2E/admin",
 	]) {
 		assert.equal(parseProxyPath(url), undefined, url);
 	}
@@ -69,7 +69,7 @@ test("a path trying to climb out of its slot is refused, not normalised", () => 
 
 test("a published slot presenting the placeholder is admitted", () => {
 	const verdict = admitRequest({
-		rawUrl: "/anthropic-account-2/v1/messages",
+		rawUrl: "/anthropic-2/v1/messages",
 		headers: withKey(),
 		routes: ROUTES,
 	});
@@ -96,7 +96,7 @@ test("a caller that does not present the placeholder is refused", () => {
 	// could spend the user's subscription.
 	for (const headers of [{}, withKey("something-else"), { "x-api-key": "sk-real-looking" }]) {
 		const verdict = admitRequest({
-			rawUrl: "/anthropic-account-2/v1/messages",
+			rawUrl: "/anthropic-2/v1/messages",
 			headers,
 			routes: ROUTES,
 		});
@@ -109,7 +109,7 @@ test("a caller that does not present the placeholder is refused", () => {
 test("a refusal never echoes what the caller presented", () => {
 	// It may be a real credential belonging to whoever called, and refusals get logged.
 	const verdict = admitRequest({
-		rawUrl: "/anthropic-account-2/v1/messages",
+		rawUrl: "/anthropic-2/v1/messages",
 		headers: { "x-api-key": "sk-caller-secret" },
 		routes: ROUTES,
 	});
@@ -129,8 +129,8 @@ test("the placeholder is read from either header a Pi provider might use", () =>
 // The outgoing request
 // ---------------------------------------------------------------------------
 
-const anthropicRoute: ProxyRoute = { slotId: "anthropic-account-2", family: "anthropic" };
-const codexRoute: ProxyRoute = { slotId: "openai-codex-account-4", family: "codex" };
+const anthropicRoute: ProxyRoute = { slotId: "anthropic-2", family: "anthropic" };
+const codexRoute: ProxyRoute = { slotId: "openai-codex-4", family: "codex" };
 
 test("the placeholder never reaches the upstream; the real token does", () => {
 	const shaped = shapeUpstreamRequest({
@@ -252,8 +252,8 @@ test("no failure path ever puts the real token in its message", () => {
 });
 
 test("the published route points at this machine and carries the slot", () => {
-	const url = publishedRouteFor(41977, "anthropic-account-2");
-	assert.equal(url, "http://127.0.0.1:41977/anthropic-account-2");
+	const url = publishedRouteFor(41977, "anthropic-2");
+	assert.equal(url, "http://127.0.0.1:41977/anthropic-2");
 	assert.equal(new URL(url).hostname, "127.0.0.1");
 });
 
@@ -289,7 +289,7 @@ test("both placeholders are admitted; nothing else is", () => {
 
 test("a Codex slot presenting the JWT placeholder is admitted", () => {
 	const verdict = admitRequest({
-		rawUrl: "/openai-codex-account-4/codex/responses",
+		rawUrl: "/openai-codex-4/codex/responses",
 		headers: { authorization: `Bearer ${PROXY_PLACEHOLDER_JWT}` },
 		routes: ROUTES,
 	});
@@ -324,12 +324,12 @@ test("a Codex credential with no account id sends none, rather than the placehol
 
 test("base Anthropic and numbered Anthropic/Codex slots are proxied; base Codex is not", () => {
 	assert.equal(proxyFamilyFor("anthropic"), "anthropic");
-	assert.equal(proxyFamilyFor("anthropic-account-2"), "anthropic");
-	assert.equal(proxyFamilyFor("openai-codex-account-4"), "codex");
+	assert.equal(proxyFamilyFor("anthropic-2"), "anthropic");
+	assert.equal(proxyFamilyFor("openai-codex-4"), "codex");
 	assert.equal(proxyFamilyFor("openai-codex"), undefined);
 	assert.equal(proxyFamilyFor("zai"), undefined);
-	assert.equal(needsChildFacingApiKey("anthropic-account-2"), true);
-	assert.equal(needsChildFacingApiKey("openai-codex-account-4"), true);
+	assert.equal(needsChildFacingApiKey("anthropic-2"), true);
+	assert.equal(needsChildFacingApiKey("openai-codex-4"), true);
 	assert.equal(needsChildFacingApiKey("anthropic"), false);
 });
 
@@ -365,13 +365,13 @@ test("stop drops every own loopback, including numbered slots left on a dead por
 			apiKey: PROXY_PLACEHOLDER_KEY,
 			baseUrl: "http://127.0.0.1:41977/anthropic",
 		},
-		"anthropic-account-2": {
+		"anthropic-2": {
 			apiKey: PROXY_PLACEHOLDER_KEY,
-			baseUrl: "http://127.0.0.1:41977/anthropic-account-2",
+			baseUrl: "http://127.0.0.1:41977/anthropic-2",
 		},
-		"openai-codex-account-4": {
+		"openai-codex-4": {
 			apiKey: PROXY_PLACEHOLDER_JWT,
-			baseUrl: "http://127.0.0.1:41977/openai-codex-account-4",
+			baseUrl: "http://127.0.0.1:41977/openai-codex-4",
 		},
 		cursor: {
 			apiKey: "cursor-own-placeholder",
@@ -381,8 +381,8 @@ test("stop drops every own loopback, including numbered slots left on a dead por
 	};
 	const next = dropOwnLoopbackPublications(providers);
 	assert.equal(next.anthropic, undefined);
-	assert.equal(next["anthropic-account-2"], undefined);
-	assert.equal(next["openai-codex-account-4"], undefined);
+	assert.equal(next["anthropic-2"], undefined);
+	assert.equal(next["openai-codex-4"], undefined);
 	assert.equal(next.cursor, providers.cursor);
 	assert.equal(next.zai, providers.zai);
 });

@@ -188,8 +188,8 @@ test("model identity folds Cursor effort suffixes and the cursor- prefix", () =>
 });
 
 test("cross-provider quality bands quarantine Astra/Fable above ordinary frontier", () => {
-	assert.equal(modelQualityBand("gpt-6-astra", "openai-codex-account-2"), "apex");
-	assert.equal(modelQualityBand("claude-fable-5-1", "anthropic-account-2"), "apex");
+	assert.equal(modelQualityBand("gpt-6-astra", "openai-codex-2"), "apex");
+	assert.equal(modelQualityBand("claude-fable-5-1", "anthropic-2"), "apex");
 	assert.equal(modelQualityBand("anthropic/claude-fable-5.1", "openrouter"), "apex");
 	assert.equal(
 		modelQualityBand("claude-fable-5-1-high", "cursor"),
@@ -270,7 +270,7 @@ function legacyCodexAccessToken(
 
 const TWO_ACCOUNTS: Account = {
 	anthropic: { type: "oauth", access: "a-tok-1", refresh: "a-ref-1" },
-	"openai-codex-account-2": {
+	"openai-codex-2": {
 		type: "oauth",
 		access: "c-tok-2",
 		refresh: "c-ref-2",
@@ -833,7 +833,7 @@ async function finishError(
 // ---------------------------------------------------------------------------
 
 test("usage footer countdown refreshes while the session is idle", async () => {
-	const provider = "openai-codex-account-2";
+	const provider = "openai-codex-2";
 	const now = Date.now();
 	const t = setup({
 		current: { provider, id: "gpt-5.5" },
@@ -887,17 +887,17 @@ test(
 	async () => {
 		const now = Date.now();
 		const accounts: Account = {
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "codex-access-2",
 				refresh: "codex-refresh-2",
-				accountId: "codex-account-2",
+				accountId: "codex-2",
 			},
-			"openai-codex-account-3": {
+			"openai-codex-3": {
 				type: "oauth",
 				access: "codex-access-3",
 				refresh: "codex-refresh-3",
-				accountId: "codex-account-3",
+				accountId: "codex-3",
 			},
 			alibaba: { type: "api_key", key: "qwen-key" },
 		};
@@ -935,7 +935,7 @@ test(
 
 		const t = setup({
 			accounts,
-			current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+			current: { provider: "openai-codex-2", id: "gpt-5.5" },
 			config: {
 				showUsage: true,
 				usageRefreshMs: 20,
@@ -944,19 +944,19 @@ test(
 			seedState: {
 				stateVersion: 5,
 				exhaustedUntilByProvider: {
-					"openai-codex-account-2": now + 6 * 60 * 60 * 1000,
-					"openai-codex-account-3": now + 6 * 60 * 60 * 1000,
+					"openai-codex-2": now + 6 * 60 * 60 * 1000,
+					"openai-codex-3": now + 6 * 60 * 60 * 1000,
 				},
 				exhaustedUntilByModel: {},
 				lastProbeAtByProvider: {},
 				invalidatedByProvider: {},
 				usageByProvider: {
-					"openai-codex-account-2": staleBlocked(
-						"openai-codex-account-2",
+					"openai-codex-2": staleBlocked(
+						"openai-codex-2",
 						"codex-access-2",
 					),
-					"openai-codex-account-3": staleBlocked(
-						"openai-codex-account-3",
+					"openai-codex-3": staleBlocked(
+						"openai-codex-3",
 						"codex-access-3",
 					),
 				},
@@ -967,16 +967,16 @@ test(
 		try {
 			await t.fire("session_start");
 			assert.deepEqual(seenAccountIds.sort(), [
-				"codex-account-2",
-				"codex-account-3",
+				"codex-2",
+				"codex-3",
 			]);
 			const state = t.readState();
 			assert.equal(
-				state.usageByProvider["openai-codex-account-2"].primary.usedPercent,
+				state.usageByProvider["openai-codex-2"].primary.usedPercent,
 				10,
 			);
 			assert.equal(
-				state.usageByProvider["openai-codex-account-3"].plan,
+				state.usageByProvider["openai-codex-3"].plan,
 				"pro",
 			);
 			assert.deepEqual(
@@ -985,8 +985,8 @@ test(
 				"startup must refresh the upgraded current account before switching away from it",
 			);
 			assert.ok(
-				!state.exhaustedUntilByProvider?.["openai-codex-account-2"] &&
-					!state.exhaustedUntilByProvider?.["openai-codex-account-3"],
+				!state.exhaustedUntilByProvider?.["openai-codex-2"] &&
+					!state.exhaustedUntilByProvider?.["openai-codex-3"],
 				"fresh headroom after a plan change must clear both stale cooldowns",
 			);
 		} finally {
@@ -1024,7 +1024,7 @@ test("HTTP retry responses never switch early; one final 429 switches exactly on
 		"claude-opus-4-8",
 		'429 {"type":"rate_limit_error"}',
 	);
-	assert.deepEqual(t.rec.setModels, ["openai-codex-account-2/gpt-5.5"]);
+	assert.deepEqual(t.rec.setModels, ["openai-codex-2/gpt-5.5"]);
 	assert.equal(
 		t.rec.continueCalls.length,
 		1,
@@ -1061,7 +1061,7 @@ test("Anthropic third-party extra-usage 400 is a limit, not a request bug", asyn
 		"claude-opus-4-8",
 		'400 {"type":"error","error":{"type":"invalid_request_error","message":"Third-party apps now draw from your extra usage, not your plan limits"}}',
 	);
-	assert.deepEqual(t.rec.setModels, ["openai-codex-account-2/gpt-5.5"]);
+	assert.deepEqual(t.rec.setModels, ["openai-codex-2/gpt-5.5"]);
 });
 
 test("Cursor resource_exhausted (gRPC quota) is a limit, so failover moves off the spent account", async () => {
@@ -1105,13 +1105,13 @@ test("failover resumes with existing context instead of injecting a user message
 test("the failed assistant provider is authoritative even if ctx.model changed", async () => {
 	const accounts: Account = {
 		anthropic: { type: "oauth", access: "a", refresh: "ar" },
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "b",
 			refresh: "br",
 			accountId: "b",
 		},
-		"openai-codex-account-3": {
+		"openai-codex-3": {
 			type: "oauth",
 			access: "c",
 			refresh: "cr",
@@ -1122,7 +1122,7 @@ test("the failed assistant provider is authoritative even if ctx.model changed",
 		accounts,
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 	});
-	t.setCurrent("openai-codex-account-2", "gpt-5.5");
+	t.setCurrent("openai-codex-2", "gpt-5.5");
 	await finishError(t, "anthropic", "claude-opus-4-8", "429 rate_limit_error");
 	const state = t.readState();
 	assert.ok(
@@ -1130,7 +1130,7 @@ test("the failed assistant provider is authoritative even if ctx.model changed",
 		"the provider named by the assistant error is cooled down",
 	);
 	assert.ok(
-		!state.exhaustedUntilByProvider?.["openai-codex-account-2"],
+		!state.exhaustedUntilByProvider?.["openai-codex-2"],
 		"the current ctx provider is not falsely blamed",
 	);
 });
@@ -1178,13 +1178,13 @@ test("the same final assistant error is handled only once", async () => {
 test("picks a fresh account and skips one that is still on cooldown", async () => {
 	const accounts: Account = {
 		anthropic: { type: "oauth", access: "a", refresh: "ar" },
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "b",
 			refresh: "br",
 			accountId: "b",
 		},
-		"openai-codex-account-3": {
+		"openai-codex-3": {
 			type: "oauth",
 			access: "c",
 			refresh: "cr",
@@ -1194,10 +1194,10 @@ test("picks a fresh account and skips one that is still on cooldown", async () =
 	const t = setup({
 		accounts,
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
-		seedCooldownsMsFromNow: { "openai-codex-account-2": 60 * 60 * 1000 },
+		seedCooldownsMsFromNow: { "openai-codex-2": 60 * 60 * 1000 },
 	});
 	await finishError(t, "anthropic", "claude-opus-4-8", "429 rate limit");
-	assert.deepEqual(t.rec.setModels, ["openai-codex-account-3/gpt-5.5"]);
+	assert.deepEqual(t.rec.setModels, ["openai-codex-3/gpt-5.5"]);
 });
 
 test("no-fallback warning reports invalidated accounts separately from cooldowns", async () => {
@@ -1209,13 +1209,13 @@ test("no-fallback warning reports invalidated accounts separately from cooldowns
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: deadAccess,
 				refresh: "dead-r",
 				accountId: "dead-account",
 			},
-			"openai-codex-account-3": {
+			"openai-codex-3": {
 				type: "oauth",
 				access: "cooldown-3",
 				refresh: "cooldown-r",
@@ -1228,20 +1228,20 @@ test("no-fallback warning reports invalidated accounts separately from cooldowns
 			autoDiscover: false,
 			fallbacks: [
 				"anthropic",
-				"openai-codex-account-2",
-				"openai-codex-account-3",
+				"openai-codex-2",
+				"openai-codex-3",
 			],
 		},
 		seedState: {
 			stateVersion: 5,
 			exhaustedUntilByProvider: {
-				"openai-codex-account-2": Date.now() + 365 * 24 * 60 * 60 * 1000,
-				"openai-codex-account-3": Date.now() + 60 * 60 * 1000,
+				"openai-codex-2": Date.now() + 365 * 24 * 60 * 60 * 1000,
+				"openai-codex-3": Date.now() + 60 * 60 * 1000,
 			},
 			exhaustedUntilByModel: {},
 			lastProbeAtByProvider: {},
 			invalidatedByProvider: {
-				"openai-codex-account-2": {
+				"openai-codex-2": {
 					tokenHash: deadTokenHash,
 					at: Date.now(),
 					reason: "OAuth refresh failed permanently: OpenAI",
@@ -1255,11 +1255,11 @@ test("no-fallback warning reports invalidated accounts separately from cooldowns
 		message.includes("no immediately available fallback"),
 	);
 	assert.ok(warning);
-	assert.ok(warning.includes("openai-codex-account-3"));
+	assert.ok(warning.includes("openai-codex-3"));
 	assert.ok(
-		warning.includes("Invalidated (need re-login): openai-codex-account-2"),
+		warning.includes("Invalidated (need re-login): openai-codex-2"),
 	);
-	assert.ok(!warning.includes("Cooldowns: openai-codex-account-2"));
+	assert.ok(!warning.includes("Cooldowns: openai-codex-2"));
 });
 
 test("same Codex workspace membership in two slots is one rotation account and shares cooldown", async () => {
@@ -1271,13 +1271,13 @@ test("same Codex workspace membership in two slots is one rotation account and s
 			refresh: "base-r",
 			accountId: "shared-workspace",
 		},
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: codexAccessToken("other-workspace", "membership-b", "other"),
 			refresh: "other-r",
 			accountId: "other-workspace",
 		},
-		"openai-codex-account-3": {
+		"openai-codex-3": {
 			type: "oauth",
 			access: codexAccessToken("shared-workspace", "membership-a", "refreshed"),
 			refresh: "duplicate-r",
@@ -1290,8 +1290,8 @@ test("same Codex workspace membership in two slots is one rotation account and s
 		config: {
 			fallbacks: [
 				"openai-codex",
-				"openai-codex-account-3",
-				"openai-codex-account-2",
+				"openai-codex-3",
+				"openai-codex-2",
 				"anthropic",
 			],
 			autoContinue: false,
@@ -1300,13 +1300,13 @@ test("same Codex workspace membership in two slots is one rotation account and s
 	await finishError(t, "openai-codex", "gpt-5.5", "429 usage_limit_reached");
 	assert.equal(
 		t.rec.setModels[0],
-		"openai-codex-account-2/gpt-5.5",
+		"openai-codex-2/gpt-5.5",
 		"duplicate slot must be skipped",
 	);
 	const state = t.readState();
 	assert.ok(state.exhaustedUntilByProvider?.["openai-codex"]);
 	assert.ok(
-		state.exhaustedUntilByProvider?.["openai-codex-account-3"],
+		state.exhaustedUntilByProvider?.["openai-codex-3"],
 		"all slots for the real account share cooldown",
 	);
 });
@@ -1321,7 +1321,7 @@ test("different users in the same Codex workspace remain distinct rotation accou
 				refresh: "alice-r",
 				accountId: workspace,
 			},
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: codexAccessToken(workspace, "membership-bob"),
 				refresh: "bob-r",
@@ -1330,7 +1330,7 @@ test("different users in the same Codex workspace remain distinct rotation accou
 		},
 		current: { provider: "openai-codex", id: "gpt-5.5" },
 		config: {
-			fallbacks: ["openai-codex", "openai-codex-account-2"],
+			fallbacks: ["openai-codex", "openai-codex-2"],
 			autoContinue: false,
 		},
 	});
@@ -1338,12 +1338,12 @@ test("different users in the same Codex workspace remain distinct rotation accou
 	await finishError(t, "openai-codex", "gpt-5.5", "429 usage_limit_reached");
 	assert.equal(
 		t.rec.setModels[0],
-		"openai-codex-account-2/gpt-5.5",
+		"openai-codex-2/gpt-5.5",
 		"a second user in the same workspace must remain available as a fallback",
 	);
 	assert.ok(t.readState().exhaustedUntilByProvider?.["openai-codex"]);
 	assert.ok(
-		!t.readState().exhaustedUntilByProvider?.["openai-codex-account-2"],
+		!t.readState().exhaustedUntilByProvider?.["openai-codex-2"],
 		"one workspace member's cooldown must not fan out to another member",
 	);
 });
@@ -1358,7 +1358,7 @@ test("documented Codex user + workspace claims distinguish legacy workspace memb
 				refresh: "alice-r",
 				accountId: workspace,
 			},
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: legacyCodexAccessToken(workspace, "user-bob"),
 				refresh: "bob-r",
@@ -1367,13 +1367,13 @@ test("documented Codex user + workspace claims distinguish legacy workspace memb
 		},
 		current: { provider: "openai-codex", id: "gpt-5.5" },
 		config: {
-			fallbacks: ["openai-codex", "openai-codex-account-2"],
+			fallbacks: ["openai-codex", "openai-codex-2"],
 			autoContinue: false,
 		},
 	});
 
 	await finishError(t, "openai-codex", "gpt-5.5", "429 usage_limit_reached");
-	assert.equal(t.rec.setModels[0], "openai-codex-account-2/gpt-5.5");
+	assert.equal(t.rec.setModels[0], "openai-codex-2/gpt-5.5");
 });
 
 test("session start reports deterministic duplicate account slots", async () => {
@@ -1384,7 +1384,7 @@ test("session start reports deterministic duplicate account slots", async () => 
 			refresh: "base-r",
 			accountId: "shared-workspace",
 		},
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: codexAccessToken("shared-workspace", "membership-a", "refreshed"),
 			refresh: "duplicate-r",
@@ -1398,7 +1398,7 @@ test("session start reports deterministic duplicate account slots", async () => 
 	await t.fire("session_start", { reason: "startup" });
 	assert.ok(
 		t.rec.notifies.some((message) =>
-			message.includes("openai-codex-account-2 duplicates openai-codex"),
+			message.includes("openai-codex-2 duplicates openai-codex"),
 		),
 		"the user should be told which redundant slot to replace",
 	);
@@ -1407,13 +1407,13 @@ test("session start reports deterministic duplicate account slots", async () => 
 test("an activation failure is retried after auth reload, cooled briefly, and skipped", async () => {
 	const accounts: Account = {
 		anthropic: { type: "oauth", access: "a", refresh: "ar" },
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "b",
 			refresh: "br",
 			accountId: "b",
 		},
-		"openai-codex-account-3": {
+		"openai-codex-3": {
 			type: "oauth",
 			access: "c",
 			refresh: "cr",
@@ -1423,16 +1423,16 @@ test("an activation failure is retried after auth reload, cooled briefly, and sk
 	const t = setup({
 		accounts,
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
-		setModelFailures: ["openai-codex-account-2/gpt-5.5"],
+		setModelFailures: ["openai-codex-2/gpt-5.5"],
 	});
 	await finishError(t, "anthropic", "claude-opus-4-8", "429 rate limit");
 	assert.deepEqual(t.rec.setModels, [
-		"openai-codex-account-2/gpt-5.5",
-		"openai-codex-account-2/gpt-5.5",
-		"openai-codex-account-3/gpt-5.5",
+		"openai-codex-2/gpt-5.5",
+		"openai-codex-2/gpt-5.5",
+		"openai-codex-3/gpt-5.5",
 	]);
-	assert.ok(t.readState().exhaustedUntilByProvider?.["openai-codex-account-2"]);
-	assert.ok(!t.readState().invalidatedByProvider?.["openai-codex-account-2"]);
+	assert.ok(t.readState().exhaustedUntilByProvider?.["openai-codex-2"]);
+	assert.ok(!t.readState().invalidatedByProvider?.["openai-codex-2"]);
 });
 
 test("v3 one-year poisoned invalidations are removed during migration", () => {
@@ -1443,10 +1443,10 @@ test("v3 one-year poisoned invalidations are removed during migration", () => {
 			stateVersion: 3,
 			exhaustedUntilByProvider: {
 				anthropic: now + 60_000,
-				"openai-codex-account-2": now + 365 * 24 * 60 * 60 * 1000,
+				"openai-codex-2": now + 365 * 24 * 60 * 60 * 1000,
 			},
 			invalidatedByProvider: {
-				"openai-codex-account-2": {
+				"openai-codex-2": {
 					tokenHash: "old",
 					at: now,
 					reason: "401 terminated",
@@ -1461,14 +1461,14 @@ test("v3 one-year poisoned invalidations are removed during migration", () => {
 		"plausible quota cooldown is retained",
 	);
 	assert.ok(
-		!state.exhaustedUntilByProvider?.["openai-codex-account-2"],
+		!state.exhaustedUntilByProvider?.["openai-codex-2"],
 		"one-year poison is removed",
 	);
 	assert.deepEqual(state.invalidatedByProvider, {});
 });
 
 test("re-login clears a persisted invalidation when the slot credential changes", () => {
-	const provider = "openai-codex-account-2";
+	const provider = "openai-codex-2";
 	const oldTokenHash = createHash("sha256")
 		.update("old-access")
 		.digest("hex")
@@ -1536,13 +1536,13 @@ test("one final 401 is counted once, does not invalidate OAuth, and fails over",
 
 test("an explicitly invalidated OAuth token is removed immediately and failover continues", async () => {
 	const accounts: Account = {
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "dead-2",
 			refresh: "refresh-2",
 			accountId: "codex-2",
 		},
-		"openai-codex-account-4": {
+		"openai-codex-4": {
 			type: "oauth",
 			access: "live-4",
 			refresh: "refresh-4",
@@ -1551,43 +1551,43 @@ test("an explicitly invalidated OAuth token is removed immediately and failover 
 	};
 	const t = setup({
 		accounts,
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		config: {
 			autoContinue: false,
 			autoDiscover: false,
 			fallbacks: [
-				"openai-codex-account-2",
-				"openai-codex-account-4",
+				"openai-codex-2",
+				"openai-codex-4",
 				"anthropic",
 			],
 		},
 	});
 	await finishError(
 		t,
-		"openai-codex-account-2",
+		"openai-codex-2",
 		"gpt-5.5",
 		"Your authentication token has been invalidated. Please try signing in again.",
 	);
-	assert.ok(t.readState().invalidatedByProvider?.["openai-codex-account-2"]);
-	assert.deepEqual(t.rec.setModels, ["openai-codex-account-4/gpt-5.5"]);
+	assert.ok(t.readState().invalidatedByProvider?.["openai-codex-2"]);
+	assert.deepEqual(t.rec.setModels, ["openai-codex-4/gpt-5.5"]);
 	assert.ok(
 		t.rec.notifies.some(
 			(message) =>
 				message.includes("Run /login") &&
-				message.includes("openai-codex-account-2"),
+				message.includes("openai-codex-2"),
 		),
 	);
 });
 
 test("an early-invalidated access token is force-refreshed and retried on the same account", async () => {
 	const accounts: Account = {
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "stale-2",
 			refresh: "working-refresh-2",
 			accountId: "codex-2",
 		},
-		"openai-codex-account-4": {
+		"openai-codex-4": {
 			type: "oauth",
 			access: "live-4",
 			refresh: "refresh-4",
@@ -1596,12 +1596,12 @@ test("an early-invalidated access token is force-refreshed and retried on the sa
 	};
 	const t = setup({
 		accounts,
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
-		forceRefreshResults: { "openai-codex-account-2": { status: "refreshed" } },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
+		forceRefreshResults: { "openai-codex-2": { status: "refreshed" } },
 	});
 	await finishError(
 		t,
-		"openai-codex-account-2",
+		"openai-codex-2",
 		"gpt-5.5",
 		"Your authentication token has been invalidated. Please try signing in again.",
 	);
@@ -1616,7 +1616,7 @@ test("an early-invalidated access token is force-refreshed and retried on the sa
 		"the interrupted task should retry once with the refreshed token",
 	);
 	assert.equal(t.rec.sent.length, 0);
-	assert.ok(!t.readState().invalidatedByProvider?.["openai-codex-account-2"]);
+	assert.ok(!t.readState().invalidatedByProvider?.["openai-codex-2"]);
 	assert.ok(
 		t.rec.notifies.some((message) =>
 			message.includes("refreshed successfully"),
@@ -1626,13 +1626,13 @@ test("an early-invalidated access token is force-refreshed and retried on the sa
 
 test("a temporary forced-refresh failure cools the slot without permanently invalidating it", async () => {
 	const accounts: Account = {
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "stale-2",
 			refresh: "working-refresh-2",
 			accountId: "codex-2",
 		},
-		"openai-codex-account-4": {
+		"openai-codex-4": {
 			type: "oauth",
 			access: "live-4",
 			refresh: "refresh-4",
@@ -1641,10 +1641,10 @@ test("a temporary forced-refresh failure cools the slot without permanently inva
 	};
 	const t = setup({
 		accounts,
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		config: { autoContinue: false },
 		forceRefreshResults: {
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				status: "transient",
 				error: "network timeout",
 			},
@@ -1652,13 +1652,13 @@ test("a temporary forced-refresh failure cools the slot without permanently inva
 	});
 	await finishError(
 		t,
-		"openai-codex-account-2",
+		"openai-codex-2",
 		"gpt-5.5",
 		"Your authentication token has been invalidated. Please try signing in again.",
 	);
-	assert.ok(!t.readState().invalidatedByProvider?.["openai-codex-account-2"]);
-	assert.ok(t.readState().exhaustedUntilByProvider?.["openai-codex-account-2"]);
-	assert.deepEqual(t.rec.setModels, ["openai-codex-account-4/gpt-5.5"]);
+	assert.ok(!t.readState().invalidatedByProvider?.["openai-codex-2"]);
+	assert.ok(t.readState().exhaustedUntilByProvider?.["openai-codex-2"]);
+	assert.deepEqual(t.rec.setModels, ["openai-codex-4/gpt-5.5"]);
 });
 
 test("usage footer survives an OAuth token rotation instead of blanking", async () => {
@@ -1669,14 +1669,14 @@ test("usage footer survives an OAuth token rotation instead of blanking", async 
 	const now = Date.now();
 	const t = setup({
 		accounts: {
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "rotated-live-token",
 				refresh: "r",
 				accountId: "c2",
 			},
 		},
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		config: { showUsage: true },
 		seedState: {
 			stateVersion: 5,
@@ -1686,8 +1686,8 @@ test("usage footer survives an OAuth token rotation instead of blanking", async 
 			invalidatedByProvider: {},
 			lastSwitches: [],
 			usageByProvider: {
-				"openai-codex-account-2": {
-					provider: "openai-codex-account-2",
+				"openai-codex-2": {
+					provider: "openai-codex-2",
 					family: "codex",
 					fetchedAt: now,
 					// Hash from the PREVIOUS token — no longer matches the rotated one above.
@@ -1747,7 +1747,7 @@ test("Qwen requests rewrite the OpenAI-only 'developer' role to 'system'", async
 		accounts: {
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
 			alibaba: { type: "api_key", key: "sk-qwen" },
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c",
 				refresh: "cr",
@@ -1772,7 +1772,7 @@ test("Qwen requests rewrite the OpenAI-only 'developer' role to 'system'", async
 	);
 
 	// Codex/OpenAI DOES support `developer` — it must be left untouched there.
-	t.setCurrent("openai-codex-account-2", "gpt-5.5");
+	t.setCurrent("openai-codex-2", "gpt-5.5");
 	const codexPayload = {
 		messages: [
 			{ role: "developer", content: "You are helpful." },
@@ -1823,13 +1823,13 @@ test("manual switch revives a stuck invalidation and selects the account", async
 
 test("a second account failure in the same agent chain is not hidden by the previous switch", async () => {
 	const accounts: Account = {
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "dead-2",
 			refresh: "refresh-2",
 			accountId: "codex-2",
 		},
-		"openai-codex-account-4": {
+		"openai-codex-4": {
 			type: "oauth",
 			access: "dead-4",
 			refresh: "refresh-4",
@@ -1839,13 +1839,13 @@ test("a second account failure in the same agent chain is not hidden by the prev
 	};
 	const t = setup({
 		accounts,
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		config: {
 			autoContinue: false,
 			autoDiscover: false,
 			fallbacks: [
-				"openai-codex-account-2",
-				"openai-codex-account-4",
+				"openai-codex-2",
+				"openai-codex-4",
 				"anthropic",
 			],
 		},
@@ -1853,17 +1853,17 @@ test("a second account failure in the same agent chain is not hidden by the prev
 	const error =
 		"Your authentication token has been invalidated. Please try signing in again.";
 	await t.fire("message_end", {
-		message: assistantError("openai-codex-account-2", "gpt-5.5", error),
+		message: assistantError("openai-codex-2", "gpt-5.5", error),
 	});
 	await t.fire("message_end", {
-		message: assistantError("openai-codex-account-4", "gpt-5.5", error),
+		message: assistantError("openai-codex-4", "gpt-5.5", error),
 	});
 	assert.deepEqual(t.rec.setModels, [
-		"openai-codex-account-4/gpt-5.5",
+		"openai-codex-4/gpt-5.5",
 		"anthropic/claude-opus-5",
 	]);
-	assert.ok(t.readState().invalidatedByProvider?.["openai-codex-account-2"]);
-	assert.ok(t.readState().invalidatedByProvider?.["openai-codex-account-4"]);
+	assert.ok(t.readState().invalidatedByProvider?.["openai-codex-2"]);
+	assert.ok(t.readState().invalidatedByProvider?.["openai-codex-4"]);
 });
 
 test("rotated (refreshed) tokens 401ing past the threshold invalidate a refreshable account", async () => {
@@ -1986,13 +1986,13 @@ test("a non-limit error does not trigger failover", async () => {
 test("the per-task auto-continue cap survives the extension's own follow-up", async () => {
 	const accounts: Account = {
 		anthropic: { type: "oauth", access: "a", refresh: "ar" },
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "b",
 			refresh: "br",
 			accountId: "b",
 		},
-		"openai-codex-account-3": {
+		"openai-codex-3": {
 			type: "oauth",
 			access: "c",
 			refresh: "cr",
@@ -2010,7 +2010,7 @@ test("the per-task auto-continue cap survives the extension's own follow-up", as
 
 	await finishError(
 		t,
-		"openai-codex-account-2",
+		"openai-codex-2",
 		"claude-opus-4-8",
 		"429 rate limit",
 	);
@@ -2039,10 +2039,10 @@ test("dead authorization with no fallback does not leave fake pending work", asy
 test("manual next can override cooldowns without arming an automatic continuation", async () => {
 	const t = setup({
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
-		seedCooldownsMsFromNow: { "openai-codex-account-2": 60 * 60 * 1000 },
+		seedCooldownsMsFromNow: { "openai-codex-2": 60 * 60 * 1000 },
 	});
 	await t.command("next");
-	assert.deepEqual(t.rec.setModels, ["openai-codex-account-2/gpt-5.5"]);
+	assert.deepEqual(t.rec.setModels, ["openai-codex-2/gpt-5.5"]);
 	await t.fire("agent_end", { messages: [] });
 	assert.equal(
 		t.rec.sent.length,
@@ -2056,7 +2056,7 @@ test("manual next cancels the old automatic resume chain before it rotates", asy
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		seedCooldownsMsFromNow: {
 			anthropic: 60 * 60 * 1000,
-			"openai-codex-account-2": 60 * 60 * 1000,
+			"openai-codex-2": 60 * 60 * 1000,
 		},
 	});
 	await finishError(t, "anthropic", "claude-opus-4-8", "429 usage limit");
@@ -2076,7 +2076,7 @@ test("a fresh user message is never swallowed into a private cooldown queue", as
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		seedCooldownsMsFromNow: {
 			anthropic: 60 * 60 * 1000,
-			"openai-codex-account-2": 60 * 60 * 1000,
+			"openai-codex-2": 60 * 60 * 1000,
 		},
 	});
 
@@ -2182,7 +2182,7 @@ test("session shutdown cancels pending work permanently", async () => {
 test("a cooled account stays skipped after its OAuth access token refreshes", async () => {
 	const accounts: Account = {
 		anthropic: { type: "oauth", access: "a-tok", refresh: "a-ref" },
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: codexAccessToken("workspace-2", "membership-2", "old"),
 			refresh: "c-ref",
@@ -2192,7 +2192,7 @@ test("a cooled account stays skipped after its OAuth access token refreshes", as
 	const t = setup({
 		accounts,
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
-		seedCooldownsMsFromNow: { "openai-codex-account-2": 60 * 60 * 1000 },
+		seedCooldownsMsFromNow: { "openai-codex-2": 60 * 60 * 1000 },
 	});
 	await t.fire("session_start");
 	t.rec.setModels.length = 0;
@@ -2201,7 +2201,7 @@ test("a cooled account stays skipped after its OAuth access token refreshes", as
 		AUTH,
 		JSON.stringify({
 			...accounts,
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: codexAccessToken("workspace-2", "membership-2", "new"),
 				refresh: "c-ref",
@@ -2223,7 +2223,7 @@ test("a cooled account stays skipped after its OAuth access token refreshes", as
 });
 
 test("re-login as another user in the same Codex workspace clears the old user's cooldown", async () => {
-	const provider = "openai-codex-account-2";
+	const provider = "openai-codex-2";
 	const workspace = "shared-team-workspace";
 	const accounts: Account = {
 		anthropic: { type: "oauth", access: "a-tok", refresh: "a-ref" },
@@ -2267,14 +2267,14 @@ test("re-login as another user in the same Codex workspace clears the old user's
 test("manual next cycles through every account instead of ping-ponging between two", async () => {
 	const accounts: Account = {
 		anthropic: { type: "oauth", access: "a", refresh: "ar" },
-		"anthropic-account-2": { type: "oauth", access: "a2", refresh: "a2r" },
-		"openai-codex-account-2": {
+		"anthropic-2": { type: "oauth", access: "a2", refresh: "a2r" },
+		"openai-codex-2": {
 			type: "oauth",
 			access: "b",
 			refresh: "br",
 			accountId: "b",
 		},
-		"openai-codex-account-4": {
+		"openai-codex-4": {
 			type: "oauth",
 			access: "d",
 			refresh: "dr",
@@ -2283,13 +2283,13 @@ test("manual next cycles through every account instead of ping-ponging between t
 	};
 	const t = setup({
 		accounts,
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		// All cooling, codex soonest — exactly the shape from the real failure logs.
 		seedCooldownsMsFromNow: {
 			anthropic: 4 * 60 * 60 * 1000,
-			"anthropic-account-2": 3 * 60 * 60 * 1000,
-			"openai-codex-account-2": 4 * 60 * 60 * 1000,
-			"openai-codex-account-4": 2 * 60 * 60 * 1000,
+			"anthropic-2": 3 * 60 * 60 * 1000,
+			"openai-codex-2": 4 * 60 * 60 * 1000,
+			"openai-codex-4": 2 * 60 * 60 * 1000,
 		},
 	});
 	await t.fire("session_start");
@@ -2312,7 +2312,7 @@ test("high reasoning is the baseline and is restored across every provider rotat
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "anthropic", refresh: "anthropic-refresh" },
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "codex",
 				refresh: "codex-refresh",
@@ -2330,7 +2330,7 @@ test("high reasoning is the baseline and is restored across every provider rotat
 
 	assert.deepEqual(
 		new Set(t.rec.setModels.map((model) => model.split("/")[0])),
-		new Set(["openai-codex-account-2", "alibaba", "ollama", "anthropic"]),
+		new Set(["openai-codex-2", "alibaba", "ollama", "anthropic"]),
 	);
 	assert.ok(
 		t.rec.thinkingLevels.length >= 5,
@@ -2352,7 +2352,7 @@ const THINKING_ACCOUNTS: Account = {
 		access: "anthropic",
 		refresh: "anthropic-refresh",
 	},
-	"openai-codex-account-2": {
+	"openai-codex-2": {
 		type: "oauth",
 		access: "codex",
 		refresh: "codex-refresh",
@@ -2392,7 +2392,7 @@ test("a weaker fallback model's clamp never ratchets the thinking level down", a
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		thinkingLevel: "high",
 		// The codex account's models top out at medium — Pi clamps high down to medium there.
-		thinkingCaps: { "openai-codex-account-2": "medium" },
+		thinkingCaps: { "openai-codex-2": "medium" },
 	});
 
 	await t.fire("session_start");
@@ -2466,7 +2466,7 @@ test("manual next reaches an account blocked only by stale usage while free prov
 	const now = Date.now();
 	const t = setup({
 		accounts: {
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "codex-access",
 				refresh: "codex-refresh",
@@ -2483,8 +2483,8 @@ test("manual next reaches an account blocked only by stale usage while free prov
 			lastProbeAtByProvider: {},
 			invalidatedByProvider: {},
 			usageByProvider: {
-				"openai-codex-account-2": {
-					provider: "openai-codex-account-2",
+				"openai-codex-2": {
+					provider: "openai-codex-2",
 					family: "codex",
 					fetchedAt: now - 7 * 24 * 60 * 60 * 1000,
 					primary: {
@@ -2502,7 +2502,7 @@ test("manual next reaches an account blocked only by stale usage while free prov
 	await t.command("next");
 	assert.deepEqual(t.rec.setModels.slice(-2), [
 		"ollama/glm-5.2:cloud",
-		"openai-codex-account-2/gpt-5.5",
+		"openai-codex-2/gpt-5.5",
 	]);
 });
 
@@ -2514,21 +2514,21 @@ test("manual next never downgrades to a weaker model of the same account (no min
 	const now = Date.now();
 	const t = setup({
 		accounts: {
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c",
 				refresh: "cr",
 				accountId: "codex-2",
 			},
 		},
-		current: { provider: "openai-codex-account-2", id: "gpt-5.4" },
+		current: { provider: "openai-codex-2", id: "gpt-5.4" },
 		seedState: {
 			stateVersion: 5,
 			exhaustedUntilByProvider: {},
 			// The flagship gpt-5.5 is individually unavailable for a while; only weaker models
 			// (gpt-5.4-mini, spark) are "free" — exactly the trap that produced the flap.
 			exhaustedUntilByModel: {
-				"openai-codex-account-2/gpt-5.5": now + 2 * 60 * 60 * 1000,
+				"openai-codex-2/gpt-5.5": now + 2 * 60 * 60 * 1000,
 			},
 			lastProbeAtByProvider: {},
 			invalidatedByProvider: {},
@@ -2556,15 +2556,15 @@ test("manual next keeps every account selectable and always at its flagship mode
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
-			"anthropic-account-2": { type: "oauth", access: "a2", refresh: "a2r" },
-			"openai-codex-account-2": {
+			"anthropic-2": { type: "oauth", access: "a2", refresh: "a2r" },
+			"openai-codex-2": {
 				type: "oauth",
 				access: "b",
 				refresh: "br",
 				accountId: "b",
 			},
 		},
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 	});
 	await t.fire("session_start");
 	const seen: string[] = [];
@@ -2593,7 +2593,7 @@ test("manual next keeps every account selectable and always at its flagship mode
 test("resume fires on whichever account recovers first, not rotation order", async () => {
 	const accounts: Account = {
 		anthropic: { type: "oauth", access: "a", refresh: "ar" },
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "b",
 			refresh: "br",
@@ -2604,7 +2604,7 @@ test("resume fires on whichever account recovers first, not rotation order", asy
 	const t = setup({
 		accounts,
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
-		seedCooldownsMsFromNow: { "openai-codex-account-2": 1000 },
+		seedCooldownsMsFromNow: { "openai-codex-2": 1000 },
 	});
 	await t.fire("session_start");
 	await finishError(t, "anthropic", "claude-opus-4-8", "429 rate limit");
@@ -2621,7 +2621,7 @@ test("resume fires on whichever account recovers first, not rotation order", asy
 	assert.equal(t.rec.sent.length, 0);
 	assert.equal(
 		t.rec.setModels.at(-1),
-		"openai-codex-account-2/gpt-5.5",
+		"openai-codex-2/gpt-5.5",
 		"resume on the first-recovered account",
 	);
 });
@@ -2722,14 +2722,14 @@ test("a session limit the usage window can't see is not hot-retried every second
 // Bogus far-future cooldowns must never evict a live account for weeks (v1.13.7)
 // Regression: a maxed long/rolling limit window (or a mis-parsed reset) recorded a
 // weeks-away cooldown; the account was skipped forever because cooling-down accounts
-// are never re-probed. openai-codex-account-2 was locked until Aug 3 in the wild.
+// are never re-probed. openai-codex-2 was locked until Aug 3 in the wild.
 // ---------------------------------------------------------------------------
 
 const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
 
 test("a persisted far-future cooldown is clamped to the live ceiling on load", async () => {
 	const now = Date.now();
-	const provider = "openai-codex-account-2";
+	const provider = "openai-codex-2";
 	const t = setup({
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		seedState: {
@@ -2821,11 +2821,11 @@ test("OAuth-marked Anthropic payload gets one billing header", () => {
 test("public Anthropic and Qwen provider streams shape native requests without session hooks", async () => {
 	const t = setup({ accounts: {
 		anthropic: { type: "oauth", access: "sk-ant-oat01-fixture", refresh: "fixture" },
-		"anthropic-account-2": { type: "oauth", access: "sk-ant-oat01-fixture-two", refresh: "fixture-two" },
+		"anthropic-2": { type: "oauth", access: "sk-ant-oat01-fixture-two", refresh: "fixture-two" },
 		qwen: { type: "api_key", key: "fixture" },
-		"qwen-account-2": { type: "api_key", key: "fixture-two" },
+		"qwen-2": { type: "api_key", key: "fixture-two" },
 	}, config: { qwenProvider: "qwen", includeQwen: true } });
-	for (const provider of ["anthropic", "anthropic-account-2", "qwen", "qwen-account-2"]) {
+	for (const provider of ["anthropic", "anthropic-2", "qwen", "qwen-2"]) {
 		const anthropic = provider.startsWith("anthropic");
 		let body: any;
 		const stream = t.providerConfigs.get(provider).streamSimple({ provider,
@@ -2905,7 +2905,7 @@ test("a refresh keeps the old refresh token when the provider mints no new one",
 //  - /multi-account revive restores an account to rotation
 //  - api_key providers (Ollama, Alibaba) survive a transient 401 without being
 //    killed for a year (only terminal auth patterns invalidate immediately)
-//  - Ollama/Alibaba alias slots (ollama-account-2, alibaba-account-2) are
+//  - Ollama/Alibaba alias slots (ollama-2, alibaba-2) are
 //    discovered and join the rotation just like OAuth alias slots.
 // ---------------------------------------------------------------------------
 
@@ -2931,7 +2931,7 @@ test("invalidation no longer writes a 365-day cooldown entry", async () => {
 test("/multi-account revive restores an invalidated account to rotation", async () => {
 	const accounts = {
 		anthropic: { type: "oauth", access: "a", refresh: "ar" },
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "live-2",
 			refresh: "refresh-2",
@@ -2944,7 +2944,7 @@ test("/multi-account revive restores an invalidated account to rotation", async 
 		config: {
 			autoContinue: false,
 			autoDiscover: true,
-			fallbacks: ["anthropic", "openai-codex-account-2"],
+			fallbacks: ["anthropic", "openai-codex-2"],
 		},
 	});
 	// Kill anthropic with a terminal pattern.
@@ -2987,10 +2987,10 @@ test("an api_key provider's bare 401 is transient, not a year-long kill", async 
 	);
 });
 
-test("Ollama alias slots (ollama-account-2) join the rotation", async () => {
+test("Ollama alias slots (ollama-2) join the rotation", async () => {
 	const accounts = {
 		ollama: { type: "api_key", key: "k1" },
-		"ollama-account-2": { type: "api_key", key: "k2" },
+		"ollama-2": { type: "api_key", key: "k2" },
 		anthropic: { type: "oauth", access: "a", refresh: "ar" },
 	};
 	const t = setup({
@@ -2998,12 +2998,12 @@ test("Ollama alias slots (ollama-account-2) join the rotation", async () => {
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		config: {
 			autoDiscover: true,
-			fallbacks: ["anthropic", "ollama", "ollama-account-2"],
+			fallbacks: ["anthropic", "ollama", "ollama-2"],
 		},
 	});
 	await t.fire("session_start", { reason: "startup" });
 	// The startup notify reports "<N> account(s) in rotation" — with ollama +
-	// ollama-account-2 + anthropic all authed, N must be 3.
+	// ollama-2 + anthropic all authed, N must be 3.
 	const startup = t.rec.notifies.find((m) =>
 		m.includes("account(s) in rotation"),
 	);
@@ -3015,7 +3015,7 @@ test("Ollama alias slots (ollama-account-2) join the rotation", async () => {
 	// And a real failover lands on an ollama-family provider.
 	await finishError(t, "anthropic", "claude-opus-4-8", "429 rate_limit_error");
 	const switchedToOllama = t.rec.setModels.some(
-		(m) => m.startsWith("ollama") || m.startsWith("ollama-account-"),
+		(m) => m.startsWith("ollama") || m.startsWith("ollama-"),
 	);
 	assert.ok(
 		switchedToOllama,
@@ -3023,10 +3023,10 @@ test("Ollama alias slots (ollama-account-2) join the rotation", async () => {
 	);
 });
 
-test("Alibaba/Qwen alias slots (alibaba-account-2) join the rotation", async () => {
+test("Alibaba/Qwen alias slots (alibaba-2) join the rotation", async () => {
 	const accounts = {
 		alibaba: { type: "api_key", key: "k1" },
-		"alibaba-account-2": { type: "api_key", key: "k2" },
+		"alibaba-2": { type: "api_key", key: "k2" },
 		anthropic: { type: "oauth", access: "a", refresh: "ar" },
 	};
 	const t = setup({
@@ -3034,7 +3034,7 @@ test("Alibaba/Qwen alias slots (alibaba-account-2) join the rotation", async () 
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		config: {
 			autoDiscover: true,
-			fallbacks: ["anthropic", "alibaba", "alibaba-account-2"],
+			fallbacks: ["anthropic", "alibaba", "alibaba-2"],
 		},
 	});
 	await t.fire("session_start", { reason: "startup" });
@@ -3048,7 +3048,7 @@ test("Alibaba/Qwen alias slots (alibaba-account-2) join the rotation", async () 
 	);
 	await finishError(t, "anthropic", "claude-opus-4-8", "429 rate_limit_error");
 	const switchedToQwen = t.rec.setModels.some(
-		(m) => m.startsWith("alibaba") || m.startsWith("alibaba-account-"),
+		(m) => m.startsWith("alibaba") || m.startsWith("alibaba-"),
 	);
 	assert.ok(
 		switchedToQwen,
@@ -3056,10 +3056,10 @@ test("Alibaba/Qwen alias slots (alibaba-account-2) join the rotation", async () 
 	);
 });
 
-test("Kimi alias slots (kimi-coding-account-2) join the rotation", async () => {
+test("Kimi alias slots (kimi-coding-2) join the rotation", async () => {
 	const accounts = {
 		"kimi-coding": { type: "oauth", access: "k1", refresh: "kr1" },
-		"kimi-coding-account-2": { type: "oauth", access: "k2", refresh: "kr2" },
+		"kimi-coding-2": { type: "oauth", access: "k2", refresh: "kr2" },
 		anthropic: { type: "oauth", access: "a", refresh: "ar" },
 	};
 	const t = setup({
@@ -3067,7 +3067,7 @@ test("Kimi alias slots (kimi-coding-account-2) join the rotation", async () => {
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		config: {
 			autoDiscover: true,
-			fallbacks: ["anthropic", "kimi-coding", "kimi-coding-account-2"],
+			fallbacks: ["anthropic", "kimi-coding", "kimi-coding-2"],
 		},
 	});
 	await t.fire("session_start", { reason: "startup" });
@@ -3098,7 +3098,7 @@ test("a Kimi subscription slot is registered so /login can offer it", async () =
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 	});
 	await t.fire("session_start");
-	const slot = t.providerConfigs.get("kimi-coding-account-2");
+	const slot = t.providerConfigs.get("kimi-coding-2");
 	assert.ok(slot, "the spare Kimi slot must be registered as a provider");
 	assert.equal(slot.baseUrl, "https://api.kimi.com/coding");
 	assert.equal(slot.api, "anthropic-messages");
@@ -3165,17 +3165,17 @@ test("explicit CLI model wins over remembered startup state and is not remembere
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c",
 				refresh: "cr",
 				accountId: "codex-2",
 			},
 		},
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		thinkingLevel: "high",
 		config: { enabled: false },
-		cliArgs: ["--model", "openai-codex-account-2/gpt-5.5"],
+		cliArgs: ["--model", "openai-codex-2/gpt-5.5"],
 		seedState: {
 			stateVersion: 5,
 			lastUserModel: { provider: "anthropic", id: "claude-opus-4-8" },
@@ -3186,7 +3186,7 @@ test("explicit CLI model wins over remembered startup state and is not remembere
 	});
 	await t.fire("session_start", { reason: "startup" });
 	assert.deepEqual(t.ctx.model, {
-		provider: "openai-codex-account-2",
+		provider: "openai-codex-2",
 		id: "gpt-5.5",
 	});
 	assert.equal(t.thinkingLevel(), "high");
@@ -3282,7 +3282,7 @@ test("explicit CLI thinking wins while ordinary model restoration remains enable
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c",
 				refresh: "cr",
@@ -3297,7 +3297,7 @@ test("explicit CLI thinking wins while ordinary model restoration remains enable
 		seedState: {
 			stateVersion: 5,
 			lastUserModel: {
-				provider: "openai-codex-account-2",
+				provider: "openai-codex-2",
 				id: "gpt-5.5",
 			},
 			lastUserThinkingLevel: "medium",
@@ -3307,7 +3307,7 @@ test("explicit CLI thinking wins while ordinary model restoration remains enable
 	});
 	await t.fire("session_start", { reason: "startup" });
 	assert.deepEqual(t.ctx.model, {
-		provider: "openai-codex-account-2",
+		provider: "openai-codex-2",
 		id: "gpt-5.5",
 	});
 	assert.equal(t.thinkingLevel(), "high");
@@ -3382,19 +3382,19 @@ test("native model thinking resets do not become explicit CLI intent", async (su
 			const t = setup({
 				accounts: {
 					anthropic: { type: "oauth", access: "a", refresh: "ar" },
-					"openai-codex-account-2": {
+					"openai-codex-2": {
 						type: "oauth",
 						access: "c",
 						refresh: "cr",
 						accountId: "codex-2",
 					},
 				},
-				current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+				current: { provider: "openai-codex-2", id: "gpt-5.5" },
 				thinkingLevel: "high",
 				modelSetThinkingLevel: "low",
 				modelThinkingLevelSelectDelivery: delivery,
 				config: { enabled: false },
-				cliArgs: ["--model", "openai-codex-account-2/gpt-5.5"],
+				cliArgs: ["--model", "openai-codex-2/gpt-5.5"],
 				seedState: {
 					stateVersion: 5,
 					lastUserModel: { provider: "anthropic", id: "claude-opus-4-8" },
@@ -3442,17 +3442,17 @@ test("explicit CLI model can be replaced by a genuine thinking selection only", 
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c",
 				refresh: "cr",
 				accountId: "codex-2",
 			},
 		},
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		thinkingLevel: "high",
 		config: { enabled: false },
-		cliArgs: ["--model", "openai-codex-account-2/gpt-5.5"],
+		cliArgs: ["--model", "openai-codex-2/gpt-5.5"],
 		seedState: {
 			stateVersion: 5,
 			lastUserModel: { provider: "anthropic", id: "claude-opus-4-8" },
@@ -3479,20 +3479,20 @@ test("no-session explicit launch neither restores nor overwrites the global pref
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c",
 				refresh: "cr",
 				accountId: "codex-2",
 			},
 		},
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		thinkingLevel: "high",
 		config: { enabled: false },
 		cliArgs: [
 			"--no-session",
 			"--model",
-			"openai-codex-account-2/gpt-5.5",
+			"openai-codex-2/gpt-5.5",
 			"--thinking",
 			"high",
 		],
@@ -3506,7 +3506,7 @@ test("no-session explicit launch neither restores nor overwrites the global pref
 	});
 	await t.fire("session_start", { reason: "startup" });
 	assert.deepEqual(t.ctx.model, {
-		provider: "openai-codex-account-2",
+		provider: "openai-codex-2",
 		id: "gpt-5.5",
 	});
 	await t.fire("session_shutdown");
@@ -3521,17 +3521,17 @@ test("explicit CLI preference can be replaced by a genuine user model selection"
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c",
 				refresh: "cr",
 				accountId: "codex-2",
 			},
 		},
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		thinkingLevel: "high",
 		config: { enabled: false },
-		cliArgs: ["--model", "openai-codex-account-2/gpt-5.5"],
+		cliArgs: ["--model", "openai-codex-2/gpt-5.5"],
 		seedState: {
 			stateVersion: 5,
 			lastUserModel: { provider: "anthropic", id: "claude-opus-4-8" },
@@ -3544,7 +3544,7 @@ test("explicit CLI preference can be replaced by a genuine user model selection"
 	t.setCurrent("anthropic", "claude-opus-4-8");
 	await t.fire("model_select", {
 		model: { provider: "anthropic", id: "claude-opus-4-8" },
-		previousModel: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		previousModel: { provider: "openai-codex-2", id: "gpt-5.5" },
 		source: "set",
 	});
 	await t.fire("session_shutdown");
@@ -3560,16 +3560,16 @@ test("manual rotation commands own the model preference after an explicit CLI la
 			const t = setup({
 				accounts: {
 					anthropic: { type: "oauth", access: "a", refresh: "ar" },
-					"openai-codex-account-2": {
+					"openai-codex-2": {
 						type: "oauth",
 						access: "c",
 						refresh: "cr",
 						accountId: "codex-2",
 					},
 				},
-				current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+				current: { provider: "openai-codex-2", id: "gpt-5.5" },
 				thinkingLevel: "high",
-				cliArgs: ["--model", "openai-codex-account-2/gpt-5.5"],
+				cliArgs: ["--model", "openai-codex-2/gpt-5.5"],
 				seedState: {
 					stateVersion: 5,
 					lastUserModel: { provider: "alibaba", id: "qwen3.7-max" },
@@ -3580,7 +3580,7 @@ test("manual rotation commands own the model preference after an explicit CLI la
 			});
 			await t.fire("session_start", { reason: "startup" });
 			await t.command(command);
-			assert.notEqual(t.ctx.model.provider, "openai-codex-account-2");
+			assert.notEqual(t.ctx.model.provider, "openai-codex-2");
 			await t.fire("session_shutdown");
 			assert.deepEqual(t.readState().lastUserModel, t.ctx.model);
 			assert.equal(
@@ -3593,12 +3593,12 @@ test("manual rotation commands own the model preference after an explicit CLI la
 });
 
 test("manual no-op choices own the model preference after an explicit CLI launch", async (suite) => {
-	for (const command of ["best", "switch openai-codex-account-2/gpt-5.5"]) {
+	for (const command of ["best", "switch openai-codex-2/gpt-5.5"]) {
 		await suite.test(command, async () => {
-			const current = { provider: "openai-codex-account-2", id: "gpt-5.5" };
+			const current = { provider: "openai-codex-2", id: "gpt-5.5" };
 			const t = setup({
 				accounts: {
-					"openai-codex-account-2": {
+					"openai-codex-2": {
 						type: "oauth",
 						access: "c",
 						refresh: "cr",
@@ -3629,7 +3629,7 @@ test("pi-subagents child keeps its explicit launch model and delegates fallback 
 	const t = setup({
 		accounts: {
 			qoder: { type: "api_key", key: "qoder-key" },
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "codex-token",
 				refresh: "codex-refresh",
@@ -3640,13 +3640,13 @@ test("pi-subagents child keeps its explicit launch model and delegates fallback 
 		thinkingLevel: "high",
 		subagentChild: true,
 		settings: {
-			defaultProvider: "openai-codex-account-2",
+			defaultProvider: "openai-codex-2",
 			defaultModel: "gpt-5.6-sol",
 		},
 		seedState: {
 			stateVersion: 5,
 			lastUserModel: {
-				provider: "openai-codex-account-2",
+				provider: "openai-codex-2",
 				id: "gpt-5.6-sol",
 			},
 			lastUserThinkingLevel: "medium",
@@ -3655,7 +3655,7 @@ test("pi-subagents child keeps its explicit launch model and delegates fallback 
 			lastProbeAtByProvider: {},
 			invalidatedByProvider: {},
 			lastSwitches: [],
-			pendingFrom: "openai-codex-account-2/gpt-5.6-sol",
+			pendingFrom: "openai-codex-2/gpt-5.6-sol",
 			pendingReason: "parent session is waiting for quota reset",
 			pendingSince: 123,
 			pendingOwner: "parent-session-fixture",
@@ -3669,7 +3669,7 @@ test("pi-subagents child keeps its explicit launch model and delegates fallback 
 	await t.fire("session_start", { reason: "startup" });
 	assert.equal(
 		t.readState().pendingFrom,
-		"openai-codex-account-2/gpt-5.6-sol",
+		"openai-codex-2/gpt-5.6-sol",
 		"child startup must preserve the parent's persisted pending recovery",
 	);
 	assert.deepEqual(t.ctx.model, { provider: "qoder", id: "qfmodel" });
@@ -3689,7 +3689,7 @@ test("pi-subagents child keeps its explicit launch model and delegates fallback 
 		modelsBeforeChild,
 		"a delegated child must not publish its short-lived routes into shared models.json",
 	);
-	const localCodex = t.providerConfigs.get("openai-codex-account-2");
+	const localCodex = t.providerConfigs.get("openai-codex-2");
 	assert.match(String(localCodex?.baseUrl), /^http:\/\/127\.0\.0\.1:\d+\//);
 	assert.equal(
 		(
@@ -3702,14 +3702,14 @@ test("pi-subagents child keeps its explicit launch model and delegates fallback 
 	);
 	assert.equal(
 		t.readState().pendingFrom,
-		"openai-codex-account-2/gpt-5.6-sol",
+		"openai-codex-2/gpt-5.6-sol",
 		"serving a child proxy request must preserve the parent's pending recovery",
 	);
 
 	await t.fire("before_agent_start");
 	assert.equal(
 		t.readState().pendingFrom,
-		"openai-codex-account-2/gpt-5.6-sol",
+		"openai-codex-2/gpt-5.6-sol",
 		"starting the child turn must not clear the parent's persisted pending recovery",
 	);
 	await finishError(t, "qoder", "qfmodel", "429 rate limit");
@@ -3733,7 +3733,7 @@ test("pi-subagents child keeps its explicit launch model and delegates fallback 
 	);
 	assert.equal(
 		t.readState().pendingFrom,
-		"openai-codex-account-2/gpt-5.6-sol",
+		"openai-codex-2/gpt-5.6-sol",
 		"a delegated child must not clear the parent process's pending recovery",
 	);
 	assert.equal(
@@ -3835,17 +3835,17 @@ test("includeKimi:false stops the credential-less kimi spare slot from being rep
 	await wait(120);
 
 	// The user has no Kimi account at all. With the family managed (the default) a spare
-	// `kimi-coding-account-2` is conjured for the next /login and rewritten into models.json on
-	// every run, so it can never be deleted by hand. Opting out must leave the file clean.
+	// `kimi-coding-2` is conjured for the next /login and rewritten into models.json on every
+	// run, so it can never be deleted by hand. Opting out must leave the file clean.
 	const modelsJson = JSON.parse(readFileSync(MODELS, "utf8"));
-	assert.equal(modelsJson.providers?.["kimi-coding-account-2"], undefined);
+	assert.equal(modelsJson.providers?.["kimi-coding-2"], undefined);
 
 	await t.command("status");
 	const status = t.rec.notifies.find((message) =>
 		message.includes("Registered login slots"),
 	);
 	assert.ok(status, "status output should be produced");
-	assert.doesNotMatch(status, /kimi-coding-account-\d/);
+	assert.doesNotMatch(status, /kimi-coding-\d/);
 	await t.fire("session_shutdown");
 });
 
@@ -3854,25 +3854,25 @@ test("includeKimi defaults on, so a logged-in kimi account still gets its slot",
 	const t = setup({
 		accounts: {
 			"kimi-coding": { type: "oauth", access: "k", refresh: "kr" },
-			"kimi-coding-account-2": { type: "oauth", access: "k2", refresh: "kr2" },
+			"kimi-coding-2": { type: "oauth", access: "k2", refresh: "kr2" },
 		},
 	});
 	await t.fire("session_start");
 	const modelsJson = JSON.parse(readFileSync(MODELS, "utf8"));
-	assert.ok(modelsJson.providers?.["kimi-coding-account-2"]);
+	assert.ok(modelsJson.providers?.["kimi-coding-2"]);
 });
 
 test("a logged-in kimi slot is provisioned into models.json so bare children resolve it natively", async () => {
 	const t = setup({
 		accounts: {
 			"kimi-coding": { type: "oauth", access: "k", refresh: "kr" },
-			"kimi-coding-account-2": { type: "oauth", access: "k2", refresh: "kr2" },
+			"kimi-coding-2": { type: "oauth", access: "k2", refresh: "kr2" },
 		},
 	});
 	await t.fire("session_start");
 	const modelsJson = JSON.parse(readFileSync(MODELS, "utf8"));
-	const slot = modelsJson.providers?.["kimi-coding-account-2"];
-	assert.ok(slot, "kimi-coding-account-2 must be provisioned into models.json");
+	const slot = modelsJson.providers?.["kimi-coding-2"];
+	assert.ok(slot, "kimi-coding-2 must be provisioned into models.json");
 	assert.equal(slot.api, "anthropic-messages");
 	assert.equal(slot.baseUrl, "https://api.kimi.com/coding");
 	assert.ok(
@@ -3895,7 +3895,7 @@ test("string model ids already in models.json are rewritten as objects", async (
 		MODELS,
 		JSON.stringify({
 			providers: {
-				"kimi-coding-account-2": {
+				"kimi-coding-2": {
 					api: "anthropic-messages",
 					baseUrl: "https://api.kimi.com/coding",
 					models: ["k3", "k3-256k"],
@@ -3905,12 +3905,12 @@ test("string model ids already in models.json are rewritten as objects", async (
 	);
 	const t = setup({
 		accounts: {
-			"kimi-coding-account-2": { type: "oauth", access: "k2", refresh: "kr2" },
+			"kimi-coding-2": { type: "oauth", access: "k2", refresh: "kr2" },
 		},
 	});
 	await t.fire("session_start");
 	const slot = JSON.parse(readFileSync(MODELS, "utf8")).providers[
-		"kimi-coding-account-2"
+		"kimi-coding-2"
 	];
 	assert.ok(
 		slot.models.every(
@@ -3926,13 +3926,13 @@ test("string model ids already in models.json are rewritten as objects", async (
 test("a failover switch never rewrites settings.json — the user's base config stays in base form", async () => {
 	const t = setup({
 		accounts: {
-			"kimi-coding-account-2": { type: "oauth", access: "k2", refresh: "kr2" },
+			"kimi-coding-2": { type: "oauth", access: "k2", refresh: "kr2" },
 		},
-		current: { provider: "kimi-coding-account-2", id: "k3" },
+		current: { provider: "kimi-coding-2", id: "k3" },
 		settings: { defaultProvider: "cursor", defaultModel: "cursor-grok-4.6" },
 	});
 	await t.fire("model_select", {
-		model: { provider: "kimi-coding-account-2", id: "k3" },
+		model: { provider: "kimi-coding-2", id: "k3" },
 	});
 	const settings = JSON.parse(readFileSync(SETTINGS, "utf8"));
 	assert.equal(settings.defaultProvider, "cursor");
@@ -3965,7 +3965,7 @@ test("add kimi points at the interactive subscription login, not a manual api ke
 	await t.fire("session_start");
 	await t.command("add kimi");
 	const notice = t.rec.notifies.at(-1) ?? "";
-	assert.match(notice, /kimi-coding-account-2/);
+	assert.match(notice, /kimi-coding-2/);
 	assert.match(notice, /\/login/);
 	assert.doesNotMatch(
 		notice,
@@ -3983,7 +3983,7 @@ test("only-active preference persists without removing models from Pi", async ()
 	await t.command("only-active on");
 	const codex = [...t.rec.registrations]
 		.reverse()
-		.find((r) => r.provider === "openai-codex-account-2");
+		.find((r) => r.provider === "openai-codex-2");
 	assert.ok((codex?.models ?? 0) > 0, "inactive authenticated slots remain available through Pi");
 	const anthropic = [...t.rec.registrations]
 		.reverse()
@@ -4004,12 +4004,12 @@ test("failover under only-active preserves all registered routes", async () => {
 	await finishError(t, "anthropic", "claude-opus-4-8", "429 rate_limit_error");
 	const lastSwitch = t.rec.setModels.at(-1) ?? "";
 	assert.ok(
-		lastSwitch.startsWith("openai-codex-account-2/"),
+		lastSwitch.startsWith("openai-codex-2/"),
 		`the failover must still reach the hidden account, got ${lastSwitch}`,
 	);
 	const codex = [...t.rec.registrations]
 		.reverse()
-		.find((r) => r.provider === "openai-codex-account-2");
+		.find((r) => r.provider === "openai-codex-2");
 	assert.ok(
 		(codex?.models ?? 0) > 0,
 		"the new active account must be visible in /model again",
@@ -4024,7 +4024,7 @@ test("failover under only-active preserves all registered routes", async () => {
 	);
 	assert.ok(
 		![...t.rec.registrations].some(
-			(r) => r.provider === "openai-codex-account-2" && r.models === 0,
+			(r) => r.provider === "openai-codex-2" && r.models === 0,
 		),
 		"independent Pi clients can still resolve every authenticated slot",
 	);
@@ -4042,7 +4042,7 @@ test("only-active off restores every hidden provider", async () => {
 	assert.ok(t.rec.notifies.at(-1)?.includes("only-active OFF"));
 	const codex = [...t.rec.registrations]
 		.reverse()
-		.find((r) => r.provider === "openai-codex-account-2");
+		.find((r) => r.provider === "openai-codex-2");
 	assert.ok(
 		(codex?.models ?? 0) > 0,
 		"the hidden account's models must be restored",
@@ -4085,14 +4085,14 @@ test("malformed config arrays are sanitized instead of crashing failover", async
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		config: {
 			autoDiscover: true,
-			fallbacks: ["openai-codex-account-2", 42, null, ""],
+			fallbacks: ["openai-codex-2", 42, null, ""],
 			limitErrorPatterns: [null, "usage limit", 0],
 			ignoreErrorPatterns: [false, "context window"],
 		} as any,
 	});
 	await t.fire("session_start");
 	await finishError(t, "anthropic", "claude-opus-4-8", "usage limit reached");
-	assert.equal(t.ctx.model.provider, "openai-codex-account-2");
+	assert.equal(t.ctx.model.provider, "openai-codex-2");
 });
 
 test("corrupt pending target state is ignored safely on resume checks", async () => {
@@ -4124,11 +4124,11 @@ test("reload re-reads config from disk before handling the next failure", async 
 	await t.fire("session_start");
 	writeFileSync(
 		CONFIG,
-		`${JSON.stringify({ enabled: true, autoDiscover: false, fallbacks: ["openai-codex-account-2"] }, null, "\t")}\n`,
+		`${JSON.stringify({ enabled: true, autoDiscover: false, fallbacks: ["openai-codex-2"] }, null, "\t")}\n`,
 	);
 	await t.command("reload");
 	await finishError(t, "anthropic", "claude-opus-4-8", "429 rate limit");
-	assert.equal(t.ctx.model.provider, "openai-codex-account-2");
+	assert.equal(t.ctx.model.provider, "openai-codex-2");
 });
 
 test("disable blocks automatic failover and enable restores it", async () => {
@@ -4144,7 +4144,7 @@ test("disable blocks automatic failover and enable restores it", async () => {
 
 	await t.command("enable");
 	await finishError(t, "anthropic", "claude-opus-4-8", "429 rate limit again");
-	assert.equal(t.ctx.model.provider, "openai-codex-account-2");
+	assert.equal(t.ctx.model.provider, "openai-codex-2");
 });
 
 test("add cursor guides the user through subscription login, not API-key setup", async () => {
@@ -4180,7 +4180,7 @@ test(
 		);
 		// A cursor slot backed by nothing would be offered by /login and could never work.
 		assert.ok(status, "status output should be produced");
-		assert.doesNotMatch(status, /cursor-account-\d/);
+		assert.doesNotMatch(status, /cursor-\d/);
 		// And no unsolicited `git clone` instructions for a provider the user never asked for.
 		assert.equal(
 			t.rec.notifies.some((message) =>
@@ -4209,7 +4209,7 @@ test(
 			const status = t.rec.notifies
 				.filter((message) => message.includes("Registered login slots"))
 				.at(-1);
-			assert.match(status ?? "", /cursor-account-2/);
+			assert.match(status ?? "", /cursor-2/);
 		} finally {
 			uninstallCursorProvider();
 			await t.fire("session_shutdown");
@@ -4226,13 +4226,13 @@ test("remove codex drops the highest numbered authed alias slot", async () => {
 			refresh: "cr1",
 			accountId: "codex-1",
 		},
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "c2",
 			refresh: "cr2",
 			accountId: "codex-2",
 		},
-		"openai-codex-account-3": {
+		"openai-codex-3": {
 			type: "oauth",
 			access: "c3",
 			refresh: "cr3",
@@ -4243,19 +4243,19 @@ test("remove codex drops the highest numbered authed alias slot", async () => {
 	await t.fire("session_start");
 	await t.command("remove codex");
 	const auth = JSON.parse(readFileSync(AUTH, "utf8"));
-	assert.ok(!auth["openai-codex-account-3"]);
-	assert.ok(auth["openai-codex-account-2"]);
+	assert.ok(!auth["openai-codex-3"]);
+	assert.ok(auth["openai-codex-2"]);
 	assert.ok(auth["openai-codex"]);
 	const notice = t.rec.notifies.at(-1) ?? "";
-	assert.match(notice, /removed openai-codex-account-3/);
+	assert.match(notice, /removed openai-codex-3/);
 });
 
 test("remove <provider-id> deletes a specific slot from auth.json", async () => {
 	const t = setup({ accounts: TWO_ACCOUNTS });
 	await t.fire("session_start");
-	await t.command("remove openai-codex-account-2");
+	await t.command("remove openai-codex-2");
 	const auth = JSON.parse(readFileSync(AUTH, "utf8"));
-	assert.ok(!auth["openai-codex-account-2"]);
+	assert.ok(!auth["openai-codex-2"]);
 	assert.ok(auth.anthropic);
 });
 
@@ -4269,7 +4269,7 @@ test("remove anthropic with only the base slot removes that credential", async (
 
 test("credential deletion uses the host lock and preserves a concurrent unrelated update", async () => {
 	const initial = {
-		"openai-codex-account-2": { type: "oauth", access: "old", refresh: "old-refresh" },
+		"openai-codex-2": { type: "oauth", access: "old", refresh: "old-refresh" },
 		unrelated: { type: "api_key", key: "keep-me" },
 	};
 	writeFileSync(AUTH, JSON.stringify(initial));
@@ -4284,9 +4284,9 @@ test("credential deletion uses the host lock and preserves a concurrent unrelate
 		},
 	};
 
-	assert.equal(await removeCredentialFromAuthStorage(storage, "openai-codex-account-2"), true);
+	assert.equal(await removeCredentialFromAuthStorage(storage, "openai-codex-2"), true);
 	const auth = JSON.parse(readFileSync(AUTH, "utf8"));
-	assert.equal(auth["openai-codex-account-2"], undefined);
+	assert.equal(auth["openai-codex-2"], undefined);
 	assert.equal(auth.unrelated.key, "keep-me");
 	assert.equal(auth.concurrentLogin.access, "new");
 });
@@ -4321,7 +4321,7 @@ test("real Pi AuthStorage deletes against latest disk state and preserves anothe
 });
 
 test("removing a shadow-backed slot also removes its parent-only OAuth sidecar", async () => {
-	const slot = "openai-codex-account-2";
+	const slot = "openai-codex-2";
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
@@ -4348,13 +4348,13 @@ test("remove without args prints usage", async () => {
 
 test("transient overload retries the same account instead of rotating siblings", async () => {
 	const accounts: Account = {
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "b",
 			refresh: "br",
 			accountId: "codex-2",
 		},
-		"openai-codex-account-4": {
+		"openai-codex-4": {
 			type: "oauth",
 			access: "d",
 			refresh: "dr",
@@ -4363,13 +4363,13 @@ test("transient overload retries the same account instead of rotating siblings",
 	};
 	const t = setup({
 		accounts,
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		config: { transientCooldownMs: 500, pendingPollMs: 200 },
 	});
 	await t.fire("session_start");
 	await finishError(
 		t,
-		"openai-codex-account-2",
+		"openai-codex-2",
 		"gpt-5.5",
 		"Codex err: Our servers are currently overloaded. Please try again later.",
 	);
@@ -4429,7 +4429,7 @@ test("a second consecutive transient error escapes the failing route instead of 
 	const t = setup({
 		accounts: {
 			"kimi-coding": { type: "oauth", access: "k1", refresh: "kr1" },
-			"kimi-coding-account-2": { type: "oauth", access: "k2", refresh: "kr2" },
+			"kimi-coding-2": { type: "oauth", access: "k2", refresh: "kr2" },
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
 		},
 		current: { provider: "kimi-coding", id: "k3" },
@@ -4449,12 +4449,12 @@ test("a second consecutive transient error escapes the failing route instead of 
 
 	assert.equal(
 		t.rec.setModels[0],
-		"kimi-coding-account-2/k3",
+		"kimi-coding-2/k3",
 		`the repeated 500 must escape to the same-model sibling first; got ${t.rec.setModels.join(", ")}`,
 	);
 	assert.equal(
 		t.readState().pendingFrom,
-		"kimi-coding-account-2/k3",
+		"kimi-coding-2/k3",
 		"the fallback may own a bounded wake, but the stale failed-Kimi wake must be gone",
 	);
 	assert.ok(
@@ -4475,7 +4475,7 @@ test("transient escalation still resumes on the fallback when Pi has no native r
 	const t = setup({
 		accounts: {
 			"kimi-coding": { type: "oauth", access: "k1", refresh: "kr1" },
-			"kimi-coding-account-2": { type: "oauth", access: "k2", refresh: "kr2" },
+			"kimi-coding-2": { type: "oauth", access: "k2", refresh: "kr2" },
 		},
 		current: { provider: "kimi-coding", id: "k3" },
 		config: { transientCooldownMs: 25, pendingPollMs: 25 },
@@ -4489,8 +4489,8 @@ test("transient escalation still resumes on the fallback when Pi has no native r
 	assert.equal(t.rec.sent.length, 1, "the first failure gets its one same-route retry");
 	await t.fire("before_agent_start", {});
 	await finishError(t, "kimi-coding", "k3", "500 server_error");
-	assert.equal(t.rec.setModels[0], "kimi-coding-account-2/k3");
-	assert.equal(t.readState().pendingFrom, "kimi-coding-account-2/k3");
+	assert.equal(t.rec.setModels[0], "kimi-coding-2/k3");
+	assert.equal(t.readState().pendingFrom, "kimi-coding-2/k3");
 
 	await wait(1100);
 	assert.equal(
@@ -4498,7 +4498,7 @@ test("transient escalation still resumes on the fallback when Pi has no native r
 		2,
 		"if Pi does not retry natively, the fallback wake must continue the interrupted task",
 	);
-	assert.match(String(t.rec.sent[1].prompt), /kimi-coding-account-2\/k3/);
+	assert.match(String(t.rec.sent[1].prompt), /kimi-coding-2\/k3/);
 });
 
 test("hyphenated Invalid API-key immediately invalidates Alibaba and fails over", async () => {
@@ -4595,7 +4595,7 @@ test("does not re-resume from a successful assistant turn (the 'Cannot continue 
 
 	// The switched-to account then completes a SUCCESSFUL turn. This agent_end consumes the
 	// internal dispatch flag.
-	const ok = okAssistant("openai-codex-account-2", "gpt-5.5");
+	const ok = okAssistant("openai-codex-2", "gpt-5.5");
 	await t.fire("agent_end", { messages: [ok] });
 	assert.equal(
 		t.rec.continueCalls.length,
@@ -4730,7 +4730,7 @@ test("successful completion cannot let an old continuation suppress a new task r
 	const t = setup({
 		accounts: {
 			...TWO_ACCOUNTS,
-			"openai-codex-account-3": { type: "oauth", access: "third-access", refresh: "third-refresh" },
+			"openai-codex-3": { type: "oauth", access: "third-access", refresh: "third-refresh" },
 		},
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		continueBlocks: async () => {
@@ -4774,7 +4774,7 @@ for (const outcome of ["resolves", "rejects"] as const) {
 		const t = setup({
 			accounts: {
 				...TWO_ACCOUNTS,
-				"openai-codex-account-3": { type: "oauth", access: "third-access", refresh: "third-refresh" },
+				"openai-codex-3": { type: "oauth", access: "third-access", refresh: "third-refresh" },
 			},
 			current: { provider: "anthropic", id: "claude-opus-4-8" },
 			config: { stuckWatchdogMs: 1000 },
@@ -4856,7 +4856,7 @@ test("host build WITHOUT pi.continueAgent still auto-resumes the failover (injec
 	});
 	await finishError(t, "anthropic", "claude-opus-4-8", "429 rate_limit_error");
 	// The account switch itself still happens.
-	assert.deepEqual(t.rec.setModels, ["openai-codex-account-2/gpt-5.5"]);
+	assert.deepEqual(t.rec.setModels, ["openai-codex-2/gpt-5.5"]);
 	// There is no pi.continueAgent to call on this host build...
 	assert.equal(
 		t.rec.continueCalls.length,
@@ -4887,13 +4887,13 @@ test("host build WITHOUT pi.continueAgent still auto-resumes the failover (injec
 test("a genuinely maxed monthly Codex account is benched for its REAL reset, so failover advances to a healthy Qwen/Alibaba account instead of ping-ponging between spent Codex slots", async () => {
 	const now = Date.now();
 	const accounts: Account = {
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "c2",
 			refresh: "r2",
 			accountId: "codex-2",
 		},
-		"openai-codex-account-3": {
+		"openai-codex-3": {
 			type: "oauth",
 			access: "c3",
 			refresh: "r3",
@@ -4911,7 +4911,7 @@ test("a genuinely maxed monthly Codex account is benched for its REAL reset, so 
 	};
 	const t = setup({
 		accounts,
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		seedState: {
 			stateVersion: 5,
 			exhaustedUntilByProvider: {},
@@ -4919,14 +4919,14 @@ test("a genuinely maxed monthly Codex account is benched for its REAL reset, so 
 			lastProbeAtByProvider: {},
 			invalidatedByProvider: {},
 			usageByProvider: {
-				"openai-codex-account-2": {
-					provider: "openai-codex-account-2",
+				"openai-codex-2": {
+					provider: "openai-codex-2",
 					family: "codex",
 					fetchedAt: now,
 					primary: monthly,
 				},
-				"openai-codex-account-3": {
-					provider: "openai-codex-account-3",
+				"openai-codex-3": {
+					provider: "openai-codex-3",
 					family: "codex",
 					fetchedAt: now,
 					primary: monthly,
@@ -4937,7 +4937,7 @@ test("a genuinely maxed monthly Codex account is benched for its REAL reset, so 
 	});
 	await finishError(
 		t,
-		"openai-codex-account-2",
+		"openai-codex-2",
 		"gpt-5.5",
 		"usage limit has been reached",
 	);
@@ -4946,11 +4946,11 @@ test("a genuinely maxed monthly Codex account is benched for its REAL reset, so 
 		`a fresh 100% sibling is known dead, so failover must go directly to healthy Qwen/Alibaba; got ${JSON.stringify(t.rec.setModels)}`,
 	);
 	assert.ok(
-		!t.rec.setModels.some((m) => m.startsWith("openai-codex-account-3/")),
+		!t.rec.setModels.some((m) => m.startsWith("openai-codex-3/")),
 		"automatic routing must not spend a user turn re-proving a fresh provider verdict",
 	);
 	assert.equal(
-		t.rec.setModels.filter((m) => m.startsWith("openai-codex-account-2/")).length,
+		t.rec.setModels.filter((m) => m.startsWith("openai-codex-2/")).length,
 		0,
 		"must not ping-pong back onto the Codex slot that already refused",
 	);
@@ -4959,13 +4959,13 @@ test("a genuinely maxed monthly Codex account is benched for its REAL reset, so 
 test("a spent account known ONLY from a STALE usage snapshot is still tried when it is a same-family sibling", async () => {
 	const now = Date.now();
 	const accounts: Account = {
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "c2",
 			refresh: "r2",
 			accountId: "codex-2",
 		},
-		"openai-codex-account-3": {
+		"openai-codex-3": {
 			type: "oauth",
 			access: "c3",
 			refresh: "r3",
@@ -4979,7 +4979,7 @@ test("a spent account known ONLY from a STALE usage snapshot is still tried when
 	// window cannot have recovered in an hour, so the snapshot is authoritative regardless of age.
 	const t = setup({
 		accounts,
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		seedState: {
 			stateVersion: 5,
 			exhaustedUntilByProvider: {}, // <- account-3 has NO cooldown recorded
@@ -4987,8 +4987,8 @@ test("a spent account known ONLY from a STALE usage snapshot is still tried when
 			lastProbeAtByProvider: {},
 			invalidatedByProvider: {},
 			usageByProvider: {
-				"openai-codex-account-3": {
-					provider: "openai-codex-account-3",
+				"openai-codex-3": {
+					provider: "openai-codex-3",
 					family: "codex",
 					fetchedAt: now - 60 * 60 * 1000, // STALE (an hour old)
 					primary: {
@@ -5002,12 +5002,12 @@ test("a spent account known ONLY from a STALE usage snapshot is still tried when
 	});
 	await finishError(
 		t,
-		"openai-codex-account-2",
+		"openai-codex-2",
 		"gpt-5.5",
 		"usage limit has been reached",
 	);
 	assert.ok(
-		t.rec.setModels.some((m) => m.startsWith("openai-codex-account-3/")),
+		t.rec.setModels.some((m) => m.startsWith("openai-codex-3/")),
 		`same-family sibling is tried even on a stale 100% forecast; got ${JSON.stringify(t.rec.setModels)}`,
 	);
 	assert.ok(
@@ -5021,7 +5021,7 @@ test("a 100% usage forecast still benches a dead account when failing over FROM 
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
-			"openai-codex-account-3": {
+			"openai-codex-3": {
 				type: "oauth",
 				access: "c3",
 				refresh: "r3",
@@ -5037,8 +5037,8 @@ test("a 100% usage forecast still benches a dead account when failing over FROM 
 			lastProbeAtByProvider: {},
 			invalidatedByProvider: {},
 			usageByProvider: {
-				"openai-codex-account-3": {
-					provider: "openai-codex-account-3",
+				"openai-codex-3": {
+					provider: "openai-codex-3",
 					family: "codex",
 					fetchedAt: now - 60 * 60 * 1000,
 					primary: {
@@ -5056,7 +5056,7 @@ test("a 100% usage forecast still benches a dead account when failing over FROM 
 		`must fail over to the live Qwen account, got ${JSON.stringify(t.rec.setModels)}`,
 	);
 	assert.ok(
-		!t.rec.setModels.some((m) => m.startsWith("openai-codex-account-3/")),
+		!t.rec.setModels.some((m) => m.startsWith("openai-codex-3/")),
 		"must NOT land on a spent Codex account when leaving a different family",
 	);
 });
@@ -5143,15 +5143,15 @@ test("session_before_compact: a routed provider gets the full watchdog budget, n
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a-tok-1", refresh: "a-ref-1" },
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c-tok-2",
 				refresh: "c-ref-2",
 				accountId: "codex-2",
 			},
 		},
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
-		seedCooldownsMsFromNow: { "openai-codex-account-2": 60 * 60 * 1000 },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
+		seedCooldownsMsFromNow: { "openai-codex-2": 60 * 60 * 1000 },
 		compactionAuth: { ok: true, apiKey: "test-key" },
 		// 55 ms is longer than the old 30 ms (90 / 3), but still within the
 		// configured 90 ms allowance for this provider.
@@ -5199,9 +5199,9 @@ test("session_before_compact: a healthy current account is never sent through th
 
 test("session_before_compact: routes the summary to a healthy account when the active account is cooling", async () => {
 	const t = setup({
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		// The active codex account is itself spent — Pi's default would try to summarize on it.
-		seedCooldownsMsFromNow: { "openai-codex-account-2": 60 * 60 * 1000 },
+		seedCooldownsMsFromNow: { "openai-codex-2": 60 * 60 * 1000 },
 		// ok:false stops the handler before the real compact() call (no network in unit tests),
 		// while still proving WHICH account it chose to summarize on.
 		compactionAuth: { ok: false },
@@ -5221,7 +5221,7 @@ test("session_before_compact: routes the summary to a healthy account when the a
 	);
 	assert.ok(
 		!t.rec.compactionAuthFor.some((m) =>
-			m.startsWith("openai-codex-account-2/"),
+			m.startsWith("openai-codex-2/"),
 		),
 		"the cooling account is never chosen to summarize",
 	);
@@ -5291,8 +5291,8 @@ function hangingCompact(onAbort: () => void) {
 
 test("session_before_compact: returns the summary from a live account", async () => {
 	const t = setup({
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
-		seedCooldownsMsFromNow: { "openai-codex-account-2": 60 * 60 * 1000 },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
+		seedCooldownsMsFromNow: { "openai-codex-2": 60 * 60 * 1000 },
 		compactionAuth: { ok: true, apiKey: "test-key" },
 		compactFn: async () => COMPACTION_SUMMARY,
 	});
@@ -5315,8 +5315,8 @@ test("session_before_compact: returns the summary from a live account", async ()
 test("session_before_compact: a timed-out live summary is aborted and cancelled — never handed to the spent account", async () => {
 	let aborted = false;
 	const t = setup({
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
-		seedCooldownsMsFromNow: { "openai-codex-account-2": 60 * 60 * 1000 },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
+		seedCooldownsMsFromNow: { "openai-codex-2": 60 * 60 * 1000 },
 		compactionAuth: { ok: true, apiKey: "test-key" },
 		config: { compactionWatchdogMs: 40 },
 		compactFn: hangingCompact(() => {
@@ -5353,8 +5353,8 @@ test("session_before_compact: Escape cancels immediately instead of starting Pi 
 	const signal = new AbortController();
 	signal.abort();
 	const t = setup({
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
-		seedCooldownsMsFromNow: { "openai-codex-account-2": 60 * 60 * 1000 },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
+		seedCooldownsMsFromNow: { "openai-codex-2": 60 * 60 * 1000 },
 		compactionAuth: { ok: true, apiKey: "test-key" },
 		compactFn: async () => {
 			throw new Error("compact must not run after abort");
@@ -5383,20 +5383,20 @@ test("session_before_compact: a timeout on the first live account tries the next
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a-tok-1", refresh: "a-ref-1" },
-			"anthropic-account-2": {
+			"anthropic-2": {
 				type: "oauth",
 				access: "a-tok-2",
 				refresh: "a-ref-2",
 			},
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c-tok-2",
 				refresh: "c-ref-2",
 				accountId: "codex-2",
 			},
 		},
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
-		seedCooldownsMsFromNow: { "openai-codex-account-2": 60 * 60 * 1000 },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
+		seedCooldownsMsFromNow: { "openai-codex-2": 60 * 60 * 1000 },
 		compactionAuth: { ok: true, apiKey: "test-key" },
 		config: { compactionWatchdogMs: 40 },
 		compactFn: (preparation, model, apiKey, headers, instructions, signal) => {
@@ -5428,7 +5428,7 @@ test("session_before_compact: a timeout on the first live account tries the next
 	assert.ok(tried.includes("anthropic"), "the first live account is tried");
 	assert.equal(abortedFirst, true, "the timed-out first attempt is aborted");
 	assert.ok(
-		tried.includes("anthropic-account-2"),
+		tried.includes("anthropic-2"),
 		`the next live account is tried after the timeout; got: ${tried.join(", ")}`,
 	);
 	assert.equal(result?.compaction?.summary, COMPACTION_SUMMARY.summary);
@@ -5457,7 +5457,7 @@ test("the wait-for-idle before a resume is bounded — never an infinite busy-lo
 });
 
 test("a 'still busy' auto-retry resumes the SAME model — it never downgrades gpt-5.5 to gpt-5.4 on the same account", async () => {
-	// Reproduces the reported log: "openai-codex-account-4/gpt-5.5 → openai-codex-account-4/gpt-5.4
+	// Reproduces the reported log: "openai-codex-4/gpt-5.5 → openai-codex-4/gpt-5.4
 	// (previous turn was still busy; auto-retry)". A busy-retry is a TIMING issue, not a model
 	// failure — the same account's quota is shared, so dropping to gpt-5.4 escapes nothing and
 	// only downgrades. The resume must keep gpt-5.5.
@@ -5473,12 +5473,12 @@ test("a 'still busy' auto-retry resumes the SAME model — it never downgrades g
 		},
 	});
 	// anthropic hits a limit and we switch to the codex account on gpt-5.5. The prior turn never
-	// goes idle in time, so a "still busy" auto-retry is armed for openai-codex-account-2/gpt-5.5.
+	// goes idle in time, so a "still busy" auto-retry is armed for openai-codex-2/gpt-5.5.
 	const err = assistantError("anthropic", "claude-opus-4-8", "429 rate limit");
 	await t.fire("message_end", { message: err });
 	assert.deepEqual(
 		t.rec.setModels,
-		["openai-codex-account-2/gpt-5.5"],
+		["openai-codex-2/gpt-5.5"],
 		"the switch lands on the newest model",
 	);
 	// Keep the session non-idle so the resume's bounded wait times out and arms a busy auto-retry.
@@ -5581,7 +5581,7 @@ test("the watchdog never aborts a resumed turn while a tool (build/test) is runn
 test("after repeated resume failures the breaker opens and auto-continue stops (advisory mode)", async () => {
 	const accounts: Account = {
 		anthropic: { type: "oauth", access: "a", refresh: "ar" },
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "b",
 			refresh: "br",
@@ -5692,6 +5692,67 @@ test("a quota error on the ACTIVE unmanaged provider (e.g. plain openai API) sti
 	);
 });
 
+// An unmanaged provider used to get the full default account bench for a short TPM throttle,
+// ignoring its explicit retry horizon. That bench then evicted other models at preflight.
+for (const provider of ["openai", "custom-gateway", "custom-gateway-2"]) {
+	for (const hint of [
+		{ error: "429 rate limit reached. Please try again in 10.437s.", ms: 10_437 },
+		{ error: "429 rate limit reached. Please try again in 511ms.", ms: 1_000 },
+		{ error: "429 rate limit reached. Try again in 1250 milliseconds.", ms: 1_250 },
+		{ error: "429 rate limit reached", ms: 2_500, headers: { "Retry-After": "2.5" } },
+	]) {
+		test(`unmanaged retry horizon: ${provider} / ${hint.error} / ${hint.ms}`, async (context) => {
+			context.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+			const t = setup({
+				accounts: { ...TWO_ACCOUNTS, [provider]: { type: "api_key", key: `test-${provider}` } },
+				current: { provider, id: "gpt-5.6-sol" },
+				cliArgs: ["--model", `${provider}/gpt-5.6-sol`],
+				hostModelsByProvider: { [provider]: ["gpt-5.6-sol", "gpt-6-astra"] },
+				config: { cooldownMs: 3_600_000, autoContinue: false },
+			});
+			try {
+				await t.fire("session_start");
+				await t.fire("after_provider_response", { status: 429, headers: hint.headers ?? {} });
+				const now = Date.now();
+				await finishError(t, provider, "gpt-5.6-sol", hint.error);
+				assert.equal(t.readState().exhaustedUntilByProvider?.[provider], now + hint.ms,
+					"use the stated retry horizon (with the existing 1s floor), not the default account bench");
+				assert.ok(t.rec.setModels.length > 0, "the failed turn still gets a fallback");
+				context.mock.timers.tick(hint.ms + 1);
+				// No model_select reprieve: exercise readiness itself after the throttle expires.
+				t.setCurrent(provider, "gpt-6-astra");
+				const switches = t.rec.setModels.length;
+				await t.input("Continue on this model");
+				await t.fire("before_agent_start", { prompt: "Continue on this model" });
+				assert.equal(t.rec.setModels.length, switches, "neither preflight may evict a recovered provider");
+				assert.equal(t.ctx.model.provider, provider);
+				assert.equal(t.ctx.model.id, "gpt-6-astra");
+			} finally {
+				await t.fire("session_shutdown");
+			}
+		});
+	}
+}
+
+for (const error of ["402 insufficient_quota: out of credits", "401 invalid API key"]) {
+	test(`unmanaged account refusal without a retry hint keeps its bench: ${error}`, async (context) => {
+		context.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+		const provider = "custom-gateway";
+		const t = setup({
+			accounts: { ...TWO_ACCOUNTS, [provider]: { type: "api_key", key: "test-gateway" } },
+			current: { provider, id: "gpt-5.6-sol" },
+			config: { cooldownMs: 3_600_000, autoContinue: false },
+		});
+		try {
+			const now = Date.now();
+			await finishError(t, provider, "gpt-5.6-sol", error);
+			assert.equal(t.readState().exhaustedUntilByProvider?.[provider], now + 3_600_000);
+		} finally {
+			await t.fire("session_shutdown");
+		}
+	});
+}
+
 test("neverFailoverProviders leaves an unmanaged provider's own retry logic alone", async () => {
 	const t = setup({
 		// Same situation as the test above — an actionable error on the ACTIVE unmanaged
@@ -5753,13 +5814,13 @@ test("a limit error on an unmanaged provider that is NOT the active model is ign
 
 test("failover prefers the latest model: a turn stuck on gpt-5.4 is upgraded back to gpt-5.5 on a codex→codex switch", async () => {
 	const accounts: Account = {
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "b",
 			refresh: "br",
 			accountId: "b",
 		},
-		"openai-codex-account-3": {
+		"openai-codex-3": {
 			type: "oauth",
 			access: "c",
 			refresh: "cr",
@@ -5770,11 +5831,11 @@ test("failover prefers the latest model: a turn stuck on gpt-5.4 is upgraded bac
 	// 5.4 forward — it must select the newest preferred model (gpt-5.5).
 	const t = setup({
 		accounts,
-		current: { provider: "openai-codex-account-2", id: "gpt-5.4" },
+		current: { provider: "openai-codex-2", id: "gpt-5.4" },
 	});
 	await finishError(
 		t,
-		"openai-codex-account-2",
+		"openai-codex-2",
 		"gpt-5.4",
 		"429 rate_limit_error",
 	);
@@ -5789,16 +5850,16 @@ test("failover prefers the latest model: a turn stuck on gpt-5.4 is upgraded bac
 });
 
 test("exhausted account fails over to a sibling with the same model before any other family", async () => {
-	// Live log 2026-08-19: kimi-coding-account-2/k3 exhausted → anthropic-account-2/claude-opus-5
+	// Live log 2026-08-19: kimi-coding-2/k3 exhausted → anthropic-2/claude-opus-5
 	// because confirmation and preferLatestModel ranked across families. Anthropic is FIRST in
 	// the ring so only same-identity ranking can save this.
 	const t = setup({
 		accounts: {
 			"kimi-coding": { type: "oauth", access: "k1", refresh: "kr1" },
-			"kimi-coding-account-2": { type: "oauth", access: "k2", refresh: "kr2" },
+			"kimi-coding-2": { type: "oauth", access: "k2", refresh: "kr2" },
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
 		},
-		current: { provider: "kimi-coding-account-2", id: "k3" },
+		current: { provider: "kimi-coding-2", id: "k3" },
 		thinkingLevel: "high",
 		config: { providerOrder: ["anthropic", "kimi-coding"] },
 	});
@@ -5806,7 +5867,7 @@ test("exhausted account fails over to a sibling with the same model before any o
 	await t.fire("agent_start");
 	await finishError(
 		t,
-		"kimi-coding-account-2",
+		"kimi-coding-2",
 		"k3",
 		"429 rate_limit_error",
 	);
@@ -5830,7 +5891,7 @@ test("a sibling that already refused yields to another family", async () => {
 	const t = setup({
 		accounts: {
 			"kimi-coding": { type: "oauth", access: "k1", refresh: "kr1" },
-			"kimi-coding-account-2": { type: "oauth", access: "k2", refresh: "kr2" },
+			"kimi-coding-2": { type: "oauth", access: "k2", refresh: "kr2" },
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
 		},
 		current: { provider: "kimi-coding", id: "k3" },
@@ -5841,12 +5902,12 @@ test("a sibling that already refused yields to another family", async () => {
 	await finishError(t, "kimi-coding", "k3", "429 rate_limit_error");
 	assert.equal(
 		t.rec.setModels[0],
-		"kimi-coding-account-2/k3",
+		"kimi-coding-2/k3",
 		`first hop stays in family; got ${t.rec.setModels.join(", ")}`,
 	);
 	await finishError(
 		t,
-		"kimi-coding-account-2",
+		"kimi-coding-2",
 		"k3",
 		"429 rate_limit_error",
 	);
@@ -5874,7 +5935,7 @@ test("a fresh provider verdict of 100% skips the dead Codex sibling", async () =
 				refresh: "cr1",
 				accountId: "plus-1",
 			},
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c2",
 				refresh: "cr2",
@@ -5888,14 +5949,14 @@ test("a fresh provider verdict of 100% skips the dead Codex sibling", async () =
 		seedState: {
 			stateVersion: 5,
 			exhaustedUntilByProvider: {
-				"openai-codex-account-2": now + 10 * 60 * 1000,
+				"openai-codex-2": now + 10 * 60 * 1000,
 			},
 			exhaustedUntilByModel: {},
 			lastProbeAtByProvider: {},
 			invalidatedByProvider: {},
 			usageByProvider: {
-				"openai-codex-account-2": {
-					provider: "openai-codex-account-2",
+				"openai-codex-2": {
+					provider: "openai-codex-2",
 					family: "codex",
 					fetchedAt: now,
 					serviceable: false,
@@ -5922,7 +5983,7 @@ test("a fresh provider verdict of 100% skips the dead Codex sibling", async () =
 		`Opus is the compatible live peer after a frontier Codex slot is known spent; got ${t.rec.setModels.join(", ")}`,
 	);
 	assert.ok(
-		!t.rec.setModels.some((m) => m.startsWith("openai-codex-account-2/")),
+		!t.rec.setModels.some((m) => m.startsWith("openai-codex-2/")),
 		`the explicitly blocked sibling must not be retried automatically; got ${t.rec.setModels.join(", ")}`,
 	);
 	assert.equal(
@@ -5944,10 +6005,10 @@ test("cursor failover keeps grok and thinking level instead of jumping to anothe
 	const t = setup({
 		accounts: {
 			cursor: { type: "oauth", access: "c1", refresh: "cr1" },
-			"cursor-account-2": { type: "oauth", access: "c2", refresh: "cr2" },
+			"cursor-2": { type: "oauth", access: "c2", refresh: "cr2" },
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
 		},
-		current: { provider: "cursor-account-2", id: "cursor-grok-4.6" },
+		current: { provider: "cursor-2", id: "cursor-grok-4.6" },
 		thinkingLevel: "high",
 		config: { includeCursor: true, providerOrder: ["anthropic", "cursor"] },
 	});
@@ -5955,7 +6016,7 @@ test("cursor failover keeps grok and thinking level instead of jumping to anothe
 	await t.fire("agent_start");
 	await finishError(
 		t,
-		"cursor-account-2",
+		"cursor-2",
 		"cursor-grok-4.6",
 		"429 rate_limit_error",
 	);
@@ -5973,10 +6034,10 @@ test("cursor-grok-4.6-high on one account matches folded grok on a sibling", asy
 	const t = setup({
 		accounts: {
 			cursor: { type: "oauth", access: "c1", refresh: "cr1" },
-			"cursor-account-2": { type: "oauth", access: "c2", refresh: "cr2" },
+			"cursor-2": { type: "oauth", access: "c2", refresh: "cr2" },
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
 		},
-		current: { provider: "cursor-account-2", id: "cursor-grok-4.6-high" },
+		current: { provider: "cursor-2", id: "cursor-grok-4.6-high" },
 		thinkingLevel: "high",
 		config: { includeCursor: true, providerOrder: ["anthropic", "cursor"] },
 	});
@@ -5984,7 +6045,7 @@ test("cursor-grok-4.6-high on one account matches folded grok on a sibling", asy
 	await t.fire("agent_start");
 	await finishError(
 		t,
-		"cursor-account-2",
+		"cursor-2",
 		"cursor-grok-4.6-high",
 		"429 rate_limit_error",
 	);
@@ -6004,7 +6065,7 @@ test("cursor-grok-4.6-high on one account matches folded grok on a sibling", asy
 test("a Codex generation only the HOST knows about (gpt-5.6) wins without a release: no silent fallback to gpt-5.5", async () => {
 	const accounts: Account = {
 		anthropic: { type: "oauth", access: "a", refresh: "ar" },
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "c",
 			refresh: "cr",
@@ -6038,7 +6099,7 @@ test("ordinary Opus/Sol failover cannot promote itself into Astra or Fable", asy
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
-			"openai-codex-account-2": { type: "oauth", access: "c", refresh: "cr", accountId: "codex-2" },
+			"openai-codex-2": { type: "oauth", access: "c", refresh: "cr", accountId: "codex-2" },
 		},
 		current: { provider: "anthropic", id: "claude-opus-5" },
 		hostCodexModels: ["gpt-6-astra", "gpt-5.6-sol", "gpt-5.5"],
@@ -6046,7 +6107,7 @@ test("ordinary Opus/Sol failover cannot promote itself into Astra or Fable", asy
 	});
 	await t.fire("session_start");
 	await finishError(t, "anthropic", "claude-opus-5", "429 rate_limit_error");
-	assert.equal(t.rec.setModels.at(-1), "openai-codex-account-2/gpt-5.6-sol");
+	assert.equal(t.rec.setModels.at(-1), "openai-codex-2/gpt-5.6-sol");
 	assert.ok(!t.rec.setModels.some((model) => /astra|fable/i.test(model)));
 	await t.fire("session_shutdown");
 });
@@ -6055,7 +6116,7 @@ test("manually selected Astra stays apex: exact sibling first, then native Fable
 	const t = setup({
 		accounts: {
 			"openai-codex": { type: "oauth", access: "c1", refresh: "cr1", accountId: "codex-1" },
-			"openai-codex-account-2": { type: "oauth", access: "c2", refresh: "cr2", accountId: "codex-2" },
+			"openai-codex-2": { type: "oauth", access: "c2", refresh: "cr2", accountId: "codex-2" },
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
 		},
 		current: { provider: "openai-codex", id: "gpt-6-astra" },
@@ -6065,8 +6126,8 @@ test("manually selected Astra stays apex: exact sibling first, then native Fable
 	await t.fire("session_start");
 	await t.fire("model_select", { model: { provider: "openai-codex", id: "gpt-6-astra" } });
 	await finishError(t, "openai-codex", "gpt-6-astra", "429 rate_limit_error");
-	assert.equal(t.rec.setModels.at(-1), "openai-codex-account-2/gpt-6-astra");
-	await finishError(t, "openai-codex-account-2", "gpt-6-astra", "429 rate_limit_error");
+	assert.equal(t.rec.setModels.at(-1), "openai-codex-2/gpt-6-astra");
+	await finishError(t, "openai-codex-2", "gpt-6-astra", "429 rate_limit_error");
 	assert.equal(t.rec.setModels.at(-1), "anthropic/claude-fable-5-1");
 	assert.ok(!t.rec.setModels.some((model) => /(?:sol|opus)/i.test(model)), "apex must not silently downgrade");
 	await t.fire("session_shutdown");
@@ -6076,7 +6137,7 @@ test("Fable model unavailability tries the same-family apex version before Astra
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
-			"openai-codex-account-2": { type: "oauth", access: "c", refresh: "cr", accountId: "codex-2" },
+			"openai-codex-2": { type: "oauth", access: "c", refresh: "cr", accountId: "codex-2" },
 		},
 		current: { provider: "anthropic", id: "claude-fable-5-1" },
 		hostCodexModels: ["gpt-6-astra", "gpt-5.6-sol"],
@@ -6086,7 +6147,7 @@ test("Fable model unavailability tries the same-family apex version before Astra
 	await finishError(t, "anthropic", "claude-fable-5-1", "model not found");
 	assert.equal(t.rec.setModels.at(-1), "anthropic/claude-fable-5");
 	await finishError(t, "anthropic", "claude-fable-5", "model not found");
-	assert.equal(t.rec.setModels.at(-1), "openai-codex-account-2/gpt-6-astra");
+	assert.equal(t.rec.setModels.at(-1), "openai-codex-2/gpt-6-astra");
 	await t.fire("session_shutdown");
 });
 
@@ -6094,13 +6155,13 @@ test("numbered Anthropic slots inherit native Fable metadata from the host catal
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a1", refresh: "ar1" },
-			"anthropic-account-2": { type: "oauth", access: "a2", refresh: "ar2" },
+			"anthropic-2": { type: "oauth", access: "a2", refresh: "ar2" },
 		},
 		current: { provider: "anthropic", id: "claude-fable-5-1" },
 		hostModelsByProvider: { anthropic: ["claude-fable-5-1", "claude-fable-5", "claude-opus-5"] },
 	});
 	await t.fire("session_start");
-	const fable = t.ctx.modelRegistry.find("anthropic-account-2", "claude-fable-5-1");
+	const fable = t.ctx.modelRegistry.find("anthropic-2", "claude-fable-5-1");
 	assert.equal(fable?.api, "anthropic-messages");
 	assert.deepEqual(fable?.input, ["text", "image"]);
 	assert.equal(fable?.contextWindow, 1_000_000);
@@ -6145,13 +6206,13 @@ test("native apex sessions do not activate paid OpenAI/OpenRouter fallback witho
 
 test("an unreleased Codex generation is also selectable on a numbered account alias, not just the base provider", async () => {
 	const accounts: Account = {
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "c",
 			refresh: "cr",
 			accountId: "codex-2",
 		},
-		"openai-codex-account-3": {
+		"openai-codex-3": {
 			type: "oauth",
 			access: "d",
 			refresh: "dr",
@@ -6162,14 +6223,14 @@ test("an unreleased Codex generation is also selectable on a numbered account al
 	// would not be *findable* on them even once it was ranked first.
 	const t = setup({
 		accounts,
-		current: { provider: "openai-codex-account-2", id: "gpt-5.6" },
+		current: { provider: "openai-codex-2", id: "gpt-5.6" },
 		hostCodexModels: ["gpt-5.6", "gpt-5.5"],
 	});
 
 	await t.fire("session_start");
-	await finishError(t, "openai-codex-account-2", "gpt-5.6", "429 rate_limit_error");
+	await finishError(t, "openai-codex-2", "gpt-5.6", "429 rate_limit_error");
 
-	assert.equal(t.rec.setModels.at(-1), "openai-codex-account-3/gpt-5.6");
+	assert.equal(t.rec.setModels.at(-1), "openai-codex-3/gpt-5.6");
 	await t.fire("session_shutdown");
 });
 
@@ -6181,13 +6242,13 @@ test("failover never downgrades across accounts: gpt-5.5 on a healthy account be
 	const now = Date.now();
 	const accounts: Account = {
 		anthropic: { type: "oauth", access: "a", refresh: "ar" },
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "b",
 			refresh: "br",
 			accountId: "b",
 		},
-		"openai-codex-account-3": {
+		"openai-codex-3": {
 			type: "oauth",
 			access: "c",
 			refresh: "cr",
@@ -6201,8 +6262,8 @@ test("failover never downgrades across accounts: gpt-5.5 on a healthy account be
 			autoContinue: false,
 			fallbacks: [
 				"anthropic",
-				"openai-codex-account-2",
-				"openai-codex-account-3",
+				"openai-codex-2",
+				"openai-codex-3",
 			],
 		},
 		// gpt-5.5 is model-cooled on the NEARER account (account-2) only; that account is otherwise
@@ -6212,7 +6273,7 @@ test("failover never downgrades across accounts: gpt-5.5 on a healthy account be
 			stateVersion: 5,
 			exhaustedUntilByProvider: {},
 			exhaustedUntilByModel: {
-				"openai-codex-account-2/gpt-5.5": now + 30 * 60 * 1000,
+				"openai-codex-2/gpt-5.5": now + 30 * 60 * 1000,
 			},
 			invalidatedByProvider: {},
 			lastSwitches: [],
@@ -6221,7 +6282,7 @@ test("failover never downgrades across accounts: gpt-5.5 on a healthy account be
 	await finishError(t, "anthropic", "claude-opus-4-8", "429 rate_limit_error");
 	assert.equal(
 		t.rec.setModels[0],
-		"openai-codex-account-3/gpt-5.5",
+		"openai-codex-3/gpt-5.5",
 		`must pick the newest model on a healthy account, not a nearer account's gpt-5.4; got: ${t.rec.setModels.join(", ")}`,
 	);
 	assert.ok(
@@ -6254,7 +6315,7 @@ test("failover messages are stamped with the running version so a stale (un-rest
 });
 
 test("persisted Codex catalog is registered before session_start so scoped models can resolve", () => {
-	const provider = "openai-codex-account-2";
+	const provider = "openai-codex-2";
 	const model = {
 		id: "gpt-5.6-sol",
 		name: "GPT-5.6 Sol",
@@ -6282,7 +6343,7 @@ test("persisted Codex catalog is registered before session_start so scoped model
 });
 
 test("an empty persisted Codex catalog keeps the static fallback through session_start", async () => {
-	const provider = "openai-codex-account-2";
+	const provider = "openai-codex-2";
 	const t = setup({
 		config: { autoDiscoverModels: true },
 		seedState: {
@@ -6299,7 +6360,7 @@ test("an empty persisted Codex catalog keeps the static fallback through session
 });
 
 test("disabled Codex discovery ignores persisted catalogs and keeps host models on aliases", async () => {
-	const provider = "openai-codex-account-2";
+	const provider = "openai-codex-2";
 	const t = setup({
 		config: { autoDiscoverModels: false },
 		hostCodexModels: ["gpt-5.7-sol"],
@@ -6321,7 +6382,7 @@ test("disabled Codex discovery ignores persisted catalogs and keeps host models 
 });
 
 test("reload disabling Codex discovery replaces cached alias models with host models", async () => {
-	const provider = "openai-codex-account-2";
+	const provider = "openai-codex-2";
 	const t = setup({
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		config: { autoDiscoverModels: true },
@@ -6351,7 +6412,7 @@ test("reload disabling Codex discovery replaces cached alias models with host mo
 test("the public Pi model registry preserves account-specific Codex availability", async () => {
 	const accounts = {
 		"openai-codex": { type: "oauth", access: "base", refresh: "base-r", accountId: "base" },
-		"openai-codex-account-5": { type: "oauth", access: "five", refresh: "five-r", accountId: "five" },
+		"openai-codex-5": { type: "oauth", access: "five", refresh: "five-r", accountId: "five" },
 	};
 	const model = (id: string) => ({ id, name: id, reasoning: true, input: ["text"], cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, contextWindow: 272000, maxTokens: 128000 });
 	const t = setup({
@@ -6362,14 +6423,14 @@ test("the public Pi model registry preserves account-specific Codex availability
 			stateVersion: 5,
 			codexModelCatalogByProvider: {
 				"openai-codex": { fetchedAt: Date.now(), models: [model("gpt-5.6-sol"), model("gpt-5.6-terra")] },
-				"openai-codex-account-5": { fetchedAt: Date.now(), models: [model("gpt-5.6-terra"), model("gpt-5.5")] },
+				"openai-codex-5": { fetchedAt: Date.now(), models: [model("gpt-5.6-terra"), model("gpt-5.5")] },
 			},
 		},
 	});
 	await t.fire("session_start");
 	const snapshot = { models: t.ctx.modelRegistry.getAll() };
 	const base = snapshot.models.filter((entry: any) => entry.provider === "openai-codex").map((entry: any) => entry.id);
-	const account5 = snapshot.models.filter((entry: any) => entry.provider === "openai-codex-account-5").map((entry: any) => entry.id);
+	const account5 = snapshot.models.filter((entry: any) => entry.provider === "openai-codex-5").map((entry: any) => entry.id);
 	assert.ok(base.includes("gpt-5.6-sol"));
 	assert.deepEqual(account5.sort(), ["gpt-5.5", "gpt-5.6-terra"]);
 });
@@ -6377,8 +6438,8 @@ test("the public Pi model registry preserves account-specific Codex availability
 test("Sol rotation stays frontier: next skips a Terra-only account and preserves effort", async () => {
 	const accounts = {
 		"openai-codex": { type: "oauth", access: "base", refresh: "base-r", accountId: "base" },
-		"openai-codex-account-2": { type: "oauth", access: "two", refresh: "two-r", accountId: "two" },
-		"openai-codex-account-5": { type: "oauth", access: "five", refresh: "five-r", accountId: "five" },
+		"openai-codex-2": { type: "oauth", access: "two", refresh: "two-r", accountId: "two" },
+		"openai-codex-5": { type: "oauth", access: "five", refresh: "five-r", accountId: "five" },
 		anthropic: { type: "oauth", access: "anthropic", refresh: "anthropic-r" },
 	};
 	const model = (id: string) => ({
@@ -6399,14 +6460,14 @@ test("Sol rotation stays frontier: next skips a Terra-only account and preserves
 			stateVersion: 5,
 			codexModelCatalogByProvider: {
 				"openai-codex": { fetchedAt: Date.now(), models: [model("gpt-5.6-sol")] },
-				"openai-codex-account-2": { fetchedAt: Date.now(), models: [model("gpt-5.6-sol")] },
-				"openai-codex-account-5": { fetchedAt: Date.now(), models: [model("gpt-5.6-terra")] },
+				"openai-codex-2": { fetchedAt: Date.now(), models: [model("gpt-5.6-sol")] },
+				"openai-codex-5": { fetchedAt: Date.now(), models: [model("gpt-5.6-terra")] },
 			},
 		},
 	});
 	await t.fire("agent_start");
 	await t.command("next");
-	assert.equal(t.rec.setModels.at(-1), "openai-codex-account-2/gpt-5.6-sol");
+	assert.equal(t.rec.setModels.at(-1), "openai-codex-2/gpt-5.6-sol");
 	assert.equal(t.thinkingLevel(), "xhigh");
 
 	await t.command("next");
@@ -6417,7 +6478,7 @@ test("Sol rotation stays frontier: next skips a Terra-only account and preserves
 	);
 	assert.equal(t.thinkingLevel(), "xhigh", "manual rotation must keep the user's effort");
 	assert.ok(
-		!t.rec.setModels.includes("openai-codex-account-5/gpt-5.6-terra"),
+		!t.rec.setModels.includes("openai-codex-5/gpt-5.6-terra"),
 		"Sol must never silently become Terra",
 	);
 	await t.fire("session_shutdown");
@@ -6426,7 +6487,7 @@ test("Sol rotation stays frontier: next skips a Terra-only account and preserves
 test("automatic failover from Sol never lands on a Terra-only account", async () => {
 	const accounts = {
 		"openai-codex": { type: "oauth", access: "base", refresh: "base-r", accountId: "base" },
-		"openai-codex-account-5": { type: "oauth", access: "five", refresh: "five-r", accountId: "five" },
+		"openai-codex-5": { type: "oauth", access: "five", refresh: "five-r", accountId: "five" },
 		anthropic: { type: "oauth", access: "anthropic", refresh: "anthropic-r" },
 	};
 	const model = (id: string) => ({ id, name: id, reasoning: true, input: ["text"] });
@@ -6438,7 +6499,7 @@ test("automatic failover from Sol never lands on a Terra-only account", async ()
 			stateVersion: 5,
 			codexModelCatalogByProvider: {
 				"openai-codex": { fetchedAt: Date.now(), models: [model("gpt-5.6-sol")] },
-				"openai-codex-account-5": { fetchedAt: Date.now(), models: [model("gpt-5.6-terra")] },
+				"openai-codex-5": { fetchedAt: Date.now(), models: [model("gpt-5.6-terra")] },
 			},
 		},
 	});
@@ -6490,7 +6551,7 @@ test(
 		const t = setup({
 			accounts: {
 				anthropic: { type: "oauth", access: "anthropic-access", refresh: "anthropic-refresh" },
-				"openai-codex-account-2": {
+				"openai-codex-2": {
 					type: "oauth",
 					access: "codex-access",
 					refresh: "codex-refresh",
@@ -6506,7 +6567,7 @@ test(
 		await finishError(t, "anthropic", "claude-opus-4-8", "429 rate_limit_error");
 
 		assert.ok(
-			t.rec.setModels.includes("openai-codex-account-2/gpt-5.6-sol"),
+			t.rec.setModels.includes("openai-codex-2/gpt-5.6-sol"),
 			`new flagship must be selectable without a static extension edit: ${JSON.stringify(t.rec.setModels)}`,
 		);
 		assert.ok(t.rec.thinkingLevels.includes("high"));
@@ -6539,7 +6600,7 @@ test("a real failover writes a structured switch + assistant_error to the debug 
 	assert.ok(sw, "the actual account switch is recorded");
 	assert.match(
 		String(sw?.to),
-		/openai-codex-account-2/,
+		/openai-codex-2/,
 		"the log captures which account it switched to",
 	);
 });
@@ -6656,7 +6717,7 @@ test("api_key provider: repeated same-key 401s eventually invalidate (no infinit
 test("oauth provider: repeated same-token 401s do NOT invalidate (refresh-fault tolerant)", async () => {
 	const accounts = {
 		anthropic: { type: "oauth", access: "static-tok", refresh: "static-ref" },
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "c",
 			refresh: "cr",
@@ -6668,7 +6729,7 @@ test("oauth provider: repeated same-token 401s do NOT invalidate (refresh-fault 
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		config: {
 			autoContinue: false,
-			fallbacks: ["anthropic", "openai-codex-account-2"],
+			fallbacks: ["anthropic", "openai-codex-2"],
 		},
 	});
 	// 10 repeated 401s on the SAME token (same hash) — must NEVER invalidate.
@@ -6813,7 +6874,7 @@ test("a same-account pending resume auto-continues on a host without pi.continue
 	// (where continueAgent was removed) that combination silently refused to continue and told
 	// the user "this Pi build cannot auto-resume", leaving them to re-send the prompt by hand.
 	const accounts: Account = {
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "b",
 			refresh: "br",
@@ -6822,14 +6883,14 @@ test("a same-account pending resume auto-continues on a host without pi.continue
 	};
 	const t = setup({
 		accounts,
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		config: { transientCooldownMs: 500, pendingPollMs: 200 },
 		omitContinueAgent: true,
 	});
 	await t.fire("session_start");
 	await finishError(
 		t,
-		"openai-codex-account-2",
+		"openai-codex-2",
 		"gpt-5.5",
 		"Codex err: Our servers are currently overloaded. Please try again later.",
 	);
@@ -6858,7 +6919,7 @@ test("a same-account pending resume auto-continues on a host without pi.continue
 });
 
 test("one Pi window never resumes another window's pending task", async () => {
-	const provider = "openai-codex-account-2";
+	const provider = "openai-codex-2";
 	const t = setup({
 		accounts: {
 			[provider]: {
@@ -6899,7 +6960,7 @@ test("one Pi window never resumes another window's pending task", async () => {
 });
 
 test("repeated 500s on an automatic same-model retry trip the breaker instead of looping eight times", async () => {
-	const provider = "openai-codex-account-2";
+	const provider = "openai-codex-2";
 	const error = "500 server error";
 	const t = setup({
 		accounts: {
@@ -6939,7 +7000,7 @@ test("a blocked continuation records why, instead of failing silently", async ()
 	// nothing in the debug log to explain it — the visible warning blamed the Pi build even
 	// when the real cause was a spent auto-continue budget or a disabled autoContinue.
 	const accounts: Account = {
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "b",
 			refresh: "br",
@@ -6948,7 +7009,7 @@ test("a blocked continuation records why, instead of failing silently", async ()
 	};
 	const t = setup({
 		accounts,
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		config: {
 			transientCooldownMs: 500,
 			pendingPollMs: 200,
@@ -6959,7 +7020,7 @@ test("a blocked continuation records why, instead of failing silently", async ()
 	await t.fire("session_start");
 	await finishError(
 		t,
-		"openai-codex-account-2",
+		"openai-codex-2",
 		"gpt-5.5",
 		"Codex err: Our servers are currently overloaded. Please try again later.",
 	);
@@ -6986,13 +7047,13 @@ test("a month-long quota forecast cannot park an account past the recheck ceilin
 	// for itself. (A refused request costs no tokens, so asking is close to free.)
 	const now = Date.now();
 	const accounts: Account = {
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "b",
 			refresh: "br",
 			accountId: "codex-2",
 		},
-		"openai-codex-account-6": {
+		"openai-codex-6": {
 			type: "oauth",
 			access: "f",
 			refresh: "fr",
@@ -7001,7 +7062,7 @@ test("a month-long quota forecast cannot park an account past the recheck ceilin
 	};
 	const t = setup({
 		accounts,
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		// Ceiling squeezed to sub-second so the test asserts the mechanism, not the clock.
 		config: { maxRecheckIntervalMs: 700, pendingPollMs: 150 },
 		seedState: {
@@ -7011,8 +7072,8 @@ test("a month-long quota forecast cannot park an account past the recheck ceilin
 			lastProbeAtByProvider: {},
 			invalidatedByProvider: {},
 			usageByProvider: {
-				"openai-codex-account-6": {
-					provider: "openai-codex-account-6",
+				"openai-codex-6": {
+					provider: "openai-codex-6",
 					family: "codex",
 					fetchedAt: now,
 					primary: {
@@ -7027,7 +7088,7 @@ test("a month-long quota forecast cannot park an account past the recheck ceilin
 	await t.fire("session_start");
 	await finishError(
 		t,
-		"openai-codex-account-2",
+		"openai-codex-2",
 		"gpt-5.5",
 		"You have hit your ChatGPT usage limit (free plan). Try again in ~41762 min.",
 	);
@@ -7036,7 +7097,7 @@ test("a month-long quota forecast cannot park an account past the recheck ceilin
 	await wait(1500);
 	assert.ok(
 		t.rec.setModels.some((target: string) =>
-			target.startsWith("openai-codex-account-6/"),
+			target.startsWith("openai-codex-6/"),
 		),
 		`a forecast must not park an account past the ceiling; switches were ${JSON.stringify(t.rec.setModels)}`,
 	);
@@ -7048,19 +7109,19 @@ test("once the recheck ceiling elapses, an untried account still outranks one th
 	// account that just said "usage limit reached", get the same refusal, and loop between spent
 	// accounts while a never-tried one sat further down the ring.
 	const accounts: Account = {
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "b",
 			refresh: "br",
 			accountId: "codex-2",
 		},
-		"openai-codex-account-6": {
+		"openai-codex-6": {
 			type: "oauth",
 			access: "f",
 			refresh: "fr",
 			accountId: "codex-6",
 		},
-		"openai-codex-account-7": {
+		"openai-codex-7": {
 			type: "oauth",
 			access: "g",
 			refresh: "gr",
@@ -7069,7 +7130,7 @@ test("once the recheck ceiling elapses, an untried account still outranks one th
 	};
 	const t = setup({
 		accounts,
-		current: { provider: "openai-codex-account-7", id: "gpt-5.5" },
+		current: { provider: "openai-codex-7", id: "gpt-5.5" },
 		// Squeezed so the ceiling elapses inside the test rather than in ten minutes.
 		config: { autoDiscover: true, maxRecheckIntervalMs: 300 },
 	});
@@ -7077,24 +7138,24 @@ test("once the recheck ceiling elapses, an untried account still outranks one th
 	// account-2 refuses. It is not the account we are on, so it earns no anti-ping-pong credit.
 	await finishError(
 		t,
-		"openai-codex-account-2",
+		"openai-codex-2",
 		"gpt-5.5",
 		"You have hit your ChatGPT usage limit (free plan). Try again in ~41762 min.",
 	);
 	// Let its (ceiling-capped) cooldown lapse: account-2 is selectable again on paper.
 	await wait(600);
 	const before = t.rec.setModels.length;
-	t.setCurrent("openai-codex-account-7", "gpt-5.5");
+	t.setCurrent("openai-codex-7", "gpt-5.5");
 	await finishError(
 		t,
-		"openai-codex-account-7",
+		"openai-codex-7",
 		"gpt-5.5",
 		"You have hit your ChatGPT usage limit (free plan). Try again in ~43190 min.",
 	);
 	const landed = t.rec.setModels.slice(before);
 	assert.ok(landed.length > 0, "the refusal must move us somewhere");
 	assert.ok(
-		landed[0].startsWith("openai-codex-account-6/"),
+		landed[0].startsWith("openai-codex-6/"),
 		`the never-tried account must win over the one that refused moments ago (went to ${landed[0]})`,
 	);
 });
@@ -7128,7 +7189,7 @@ test("max survives a switch through a weaker model, exactly like every other lev
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		thinkingLevel: "max",
 		// The codex account tops out at high — Pi clamps max down to high there.
-		thinkingCaps: { "openai-codex-account-2": "high" },
+		thinkingCaps: { "openai-codex-2": "high" },
 	});
 
 	await t.fire("session_start");
@@ -7365,10 +7426,10 @@ test("a manually chosen account survives the preflight for one attempt", async (
 	// go where the user asked; ordinary failover takes over from there.
 	const t = setup({
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
-		seedCooldownsMsFromNow: { "openai-codex-account-2": 60 * 60 * 1000 },
+		seedCooldownsMsFromNow: { "openai-codex-2": 60 * 60 * 1000 },
 	});
 	await t.command("next");
-	assert.deepEqual(t.rec.setModels, ["openai-codex-account-2/gpt-5.5"]);
+	assert.deepEqual(t.rec.setModels, ["openai-codex-2/gpt-5.5"]);
 
 	const before = t.rec.setModels.length;
 	await t.input("do the thing");
@@ -7385,7 +7446,7 @@ test("the manual reprieve is spent after one attempt", async () => {
 	// routing resumes, otherwise a user could strand themselves on a genuinely dead account.
 	const t = setup({
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
-		seedCooldownsMsFromNow: { "openai-codex-account-2": 60 * 60 * 1000 },
+		seedCooldownsMsFromNow: { "openai-codex-2": 60 * 60 * 1000 },
 	});
 	await t.command("next");
 	await t.input("first");
@@ -7404,12 +7465,12 @@ test("next says where it landed and whether that account is believed spent", asy
 	// nothing and removes the whole confusion.
 	const t = setup({
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
-		seedCooldownsMsFromNow: { "openai-codex-account-2": 60 * 60 * 1000 },
+		seedCooldownsMsFromNow: { "openai-codex-2": 60 * 60 * 1000 },
 	});
 	await t.command("next");
 
 	const said = t.rec.notifies.join("\n");
-	assert.match(said, /openai-codex-account-2/, "it must name the account it chose");
+	assert.match(said, /openai-codex-2/, "it must name the account it chose");
 	assert.match(
 		said,
 		/spent|cooling|cooldown/i,
@@ -7427,7 +7488,7 @@ test("status shows how to switch to a specific account, not just next", async ()
 	const said = t.rec.notifies.join("\n");
 	assert.match(
 		said,
-		/switch <provider>.*openai-codex-account-2|switch openai-codex-account-2/,
+		/switch <provider>.*openai-codex-2|switch openai-codex-2/,
 		`status must show a usable switch example; said: ${said}`,
 	);
 });
@@ -7436,7 +7497,7 @@ test("accounts lists provider identity, quota and routing state without credenti
 	const now = Date.now();
 	const accounts: Account = {
 		anthropic: { type: "oauth", access: "anthropic-secret", refresh: "anthropic-refresh" },
-		"openai-codex-account-2": {
+		"openai-codex-2": {
 			type: "oauth",
 			access: "codex-secret",
 			refresh: "codex-refresh",
@@ -7449,14 +7510,14 @@ test("accounts lists provider identity, quota and routing state without credenti
 		seedState: {
 			stateVersion: 5,
 			exhaustedUntilByProvider: {
-				"openai-codex-account-2": now + 30 * 60_000,
+				"openai-codex-2": now + 30 * 60_000,
 			},
 			exhaustedUntilByModel: {},
 			lastProbeAtByProvider: {},
 			invalidatedByProvider: {},
 			usageByProvider: {
-				"openai-codex-account-2": {
-					provider: "openai-codex-account-2",
+				"openai-codex-2": {
+					provider: "openai-codex-2",
 					family: "codex",
 					fetchedAt: now,
 					account: "alice@example.com",
@@ -7481,7 +7542,7 @@ test("accounts lists provider identity, quota and routing state without credenti
 	await t.command("accounts");
 	const table = t.rec.notifies.at(-1) ?? "";
 	assert.match(table, /Slot\s+Alias\s+Account\s+Plan\s+Primary\s+Secondary\s+Status/);
-	assert.match(table, /openai-codex-account-2\s+alice\s+alice@example\.com\s+plus/);
+	assert.match(table, /openai-codex-2\s+alice\s+alice@example\.com\s+plus/);
 	assert.match(table, /5h 80%/);
 	assert.match(table, /7d 50%/);
 	assert.match(table, /cooldown \d+m/);
@@ -7631,7 +7692,7 @@ test("a specially-managed family is still preferred over an unmanaged provider",
 		accounts: {
 			anthropic: { type: "oauth", access: "a-tok-1", refresh: "a-ref-1" },
 			zai: { type: "api_key", key: "zai-key" },
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c-tok-2",
 				refresh: "c-ref-2",
@@ -7649,7 +7710,7 @@ test("a specially-managed family is still preferred over an unmanaged provider",
 	);
 
 	assert.ok(
-		t.rec.setModels[0]?.startsWith("openai-codex-account-2/"),
+		t.rec.setModels[0]?.startsWith("openai-codex-2/"),
 		`a measurable account must win; went to ${t.rec.setModels[0]}`,
 	);
 });
@@ -7839,7 +7900,7 @@ test("a provider that is out of credits is benched, so failover cannot land back
 		accounts: {
 			anthropic: { type: "oauth", access: "a-tok-1", refresh: "a-ref-1" },
 			openrouter: { type: "api_key", key: "or-key" },
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c-tok-2",
 				refresh: "c-ref-2",
@@ -7870,10 +7931,10 @@ test("a manually chosen account survives BOTH preflights of the same message", a
 	// attempt, not the first function call that happens to ask about it.
 	const t = setup({
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
-		seedCooldownsMsFromNow: { "openai-codex-account-2": 60 * 60 * 1000 },
+		seedCooldownsMsFromNow: { "openai-codex-2": 60 * 60 * 1000 },
 	});
 	await t.command("next");
-	assert.deepEqual(t.rec.setModels, ["openai-codex-account-2/gpt-5.5"]);
+	assert.deepEqual(t.rec.setModels, ["openai-codex-2/gpt-5.5"]);
 
 	const before = t.rec.setModels.length;
 	await t.input("do the thing");
@@ -7886,7 +7947,7 @@ test("a manually chosen account survives BOTH preflights of the same message", a
 	);
 	assert.equal(
 		t.ctx.model.provider,
-		"openai-codex-account-2",
+		"openai-codex-2",
 		"the user must still be on the account they chose",
 	);
 });
@@ -7896,7 +7957,7 @@ test("the reprieve is still spent after that one attempt", async () => {
 	// has happened, normal routing resumes so nobody is stranded on a dead account.
 	const t = setup({
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
-		seedCooldownsMsFromNow: { "openai-codex-account-2": 60 * 60 * 1000 },
+		seedCooldownsMsFromNow: { "openai-codex-2": 60 * 60 * 1000 },
 	});
 	await t.command("next");
 	await t.input("first");
@@ -7922,10 +7983,10 @@ test("'no account' is only said when there is no account — otherwise it says w
 	await t.fire("session_start");
 	// Both accounts lose their authorization for real, exactly as an expired refresh token does.
 	await finishError(t, "anthropic", "claude-opus-4-8", "invalid_grant");
-	await finishError(t, "openai-codex-account-2", "gpt-5.5", "invalid_grant");
+	await finishError(t, "openai-codex-2", "gpt-5.5", "invalid_grant");
 	assert.ok(
 		t.readState().invalidatedByProvider?.anthropic &&
-			t.readState().invalidatedByProvider?.["openai-codex-account-2"],
+			t.readState().invalidatedByProvider?.["openai-codex-2"],
 		"precondition: both accounts are logged in but no longer authorized",
 	);
 
@@ -7945,7 +8006,7 @@ test("'no account' is only said when there is no account — otherwise it says w
 	);
 	assert.match(
 		said,
-		/openai-codex-account-2/,
+		/openai-codex-2/,
 		`including the one the user never switched to; said: ${said}`,
 	);
 	assert.match(
@@ -7961,7 +8022,7 @@ test("a month-long 'believed spent' notice admits it is a forecast, not a month-
 	// account is locked for 28 days, when it is really re-probed within hours, is what convinced
 	// a user that freed-up accounts were never being picked up again.
 	const now = Date.now();
-	const provider = "openai-codex-account-2";
+	const provider = "openai-codex-2";
 	const t = setup({
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		seedState: {
@@ -8004,7 +8065,7 @@ test("an account the provider says is usable right now is used, whatever our boo
 	// used-percentage that still read 98%. A cooldown is a guess about the future; the account
 	// saying "yes" right now is not, and it has to win.
 	const now = Date.now();
-	const revived = "openai-codex-account-2";
+	const revived = "openai-codex-2";
 	const t = setup({
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		seedState: {
@@ -8052,7 +8113,7 @@ test("an account the provider says is blocked is not tried, even while its meter
 	// room. Believing the percentage there is what sent turn after turn into an account that had
 	// already said no.
 	const now = Date.now();
-	const blocked = "openai-codex-account-2";
+	const blocked = "openai-codex-2";
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a-tok-1", refresh: "a-ref-1" },
@@ -8062,7 +8123,7 @@ test("an account the provider says is blocked is not tried, even while its meter
 				refresh: "c-ref-2",
 				accountId: "codex-2",
 			},
-			"openai-codex-account-3": {
+			"openai-codex-3": {
 				type: "oauth",
 				access: "c-tok-3",
 				refresh: "c-ref-3",
@@ -8107,7 +8168,7 @@ test("an account the provider says is blocked is not tried, even while its meter
 	);
 	assert.ok(
 		t.rec.setModels.some((target: string) =>
-			target.startsWith("openai-codex-account-3/"),
+			target.startsWith("openai-codex-3/"),
 		),
 		`and the turn must land on an account that has not; switches were ${JSON.stringify(t.rec.setModels)}`,
 	);
@@ -8120,7 +8181,7 @@ test("a provider verdict of 'usable' clears the recorded bench, it does not mere
 	// distrust flag that was set when it refused, since that distrust was about the METER, and
 	// the account has now spoken for itself.
 	const now = Date.now();
-	const revived = "openai-codex-account-2";
+	const revived = "openai-codex-2";
 	const t = setup({
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		config: { showUsage: false },
@@ -8236,20 +8297,20 @@ test("the footer says how many other accounts are ready, so 'switch to what?' ha
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a-tok-1", refresh: "a-ref-1" },
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c-tok-2",
 				refresh: "c-ref-2",
 				accountId: "codex-2",
 			},
-			"openai-codex-account-3": {
+			"openai-codex-3": {
 				type: "oauth",
 				access: "c-tok-3",
 				refresh: "c-ref-3",
 				accountId: "codex-3",
 			},
 		},
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		config: { showUsage: true },
 		seedState: {
 			stateVersion: 5,
@@ -8258,8 +8319,8 @@ test("the footer says how many other accounts are ready, so 'switch to what?' ha
 			lastProbeAtByProvider: {},
 			invalidatedByProvider: {},
 			usageByProvider: {
-				"openai-codex-account-2": {
-					provider: "openai-codex-account-2",
+				"openai-codex-2": {
+					provider: "openai-codex-2",
 					family: "codex",
 					fetchedAt: now,
 					plan: "free",
@@ -8392,7 +8453,7 @@ test("'best' switches straight to an account that can work right now", async () 
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a-tok-1", refresh: "a-ref-1" },
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c-tok-2",
 				refresh: "c-ref-2",
@@ -8405,14 +8466,14 @@ test("'best' switches straight to an account that can work right now", async () 
 			stateVersion: 5,
 			exhaustedUntilByProvider: {
 				anthropic: now + 6 * 60 * 60 * 1000,
-				"openai-codex-account-2": now + 6 * 60 * 60 * 1000,
+				"openai-codex-2": now + 6 * 60 * 60 * 1000,
 			},
 			exhaustedUntilByModel: {},
 			lastProbeAtByProvider: {},
 			invalidatedByProvider: {},
 			usageByProvider: {
-				"openai-codex-account-2": {
-					provider: "openai-codex-account-2",
+				"openai-codex-2": {
+					provider: "openai-codex-2",
 					family: "codex",
 					fetchedAt: now,
 					plan: "free",
@@ -8483,7 +8544,7 @@ test("an account we cannot cheaply re-probe is not re-tried every ten minutes", 
 	const t = setup({
 		accounts: {
 			"kimi-coding": { type: "api_key", key: "kimi-key" },
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c-tok-2",
 				refresh: "c-ref-2",
@@ -8514,31 +8575,31 @@ test("an account with a usage endpoint still honours the recheck ceiling", async
 	// behaviour that stops a month-long forecast from parking a Codex account for weeks.
 	const t = setup({
 		accounts: {
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c-tok-2",
 				refresh: "c-ref-2",
 				accountId: "codex-2",
 			},
-			"openai-codex-account-3": {
+			"openai-codex-3": {
 				type: "oauth",
 				access: "c-tok-3",
 				refresh: "c-ref-3",
 				accountId: "codex-3",
 			},
 		},
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		config: { maxRecheckIntervalMs: 600_000, cooldownMs: 21_600_000 },
 	});
 	await t.fire("session_start");
 	await finishError(
 		t,
-		"openai-codex-account-2",
+		"openai-codex-2",
 		"gpt-5.5",
 		"You have hit your ChatGPT usage limit. Try again in ~40000 min.",
 	);
 
-	const until = t.readState().exhaustedUntilByProvider?.["openai-codex-account-2"] ?? 0;
+	const until = t.readState().exhaustedUntilByProvider?.["openai-codex-2"] ?? 0;
 	const minutes = Math.round((until - Date.now()) / 60_000);
 	assert.ok(
 		minutes <= 11,
@@ -8571,36 +8632,36 @@ test("an ambiguous short name is refused with the options, not guessed", async (
 	// Guessing between two Codex slots would silently spend the wrong account's quota.
 	const t = setup({
 		accounts: {
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c2",
 				refresh: "r2",
 				accountId: "codex-2",
 			},
-			"openai-codex-account-3": {
+			"openai-codex-3": {
 				type: "oauth",
 				access: "c3",
 				refresh: "r3",
 				accountId: "codex-3",
 			},
 		},
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 	});
 	await t.fire("session_start");
 	t.rec.notifies.length = 0;
 	await t.command("switch codex");
 
 	const said = t.rec.notifies.join("\n");
-	assert.match(said, /openai-codex-account-2/, `it must list the candidates; said: ${said}`);
-	assert.match(said, /openai-codex-account-3/, `both of them; said: ${said}`);
+	assert.match(said, /openai-codex-2/, `it must list the candidates; said: ${said}`);
+	assert.match(said, /openai-codex-3/, `both of them; said: ${said}`);
 });
 
 test("an exact id still wins over any prefix match", async () => {
-	// `ollama` must never resolve to `ollama-account-2` just because both start the same way.
+	// `ollama` must never resolve to `ollama-2` just because both start the same way.
 	const t = setup({
 		accounts: {
 			ollama: { type: "api_key", key: "k1" },
-			"ollama-account-2": { type: "api_key", key: "k2" },
+			"ollama-2": { type: "api_key", key: "k2" },
 			anthropic: { type: "oauth", access: "a", refresh: "r" },
 		},
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
@@ -8625,7 +8686,7 @@ test("a confirmed-available account outranks one whose state is merely unknown",
 		accounts: {
 			anthropic: { type: "oauth", access: "a", refresh: "r" },
 			"kimi-coding": { type: "api_key", key: "kimi-key" },
-			"openai-codex-account-7": {
+			"openai-codex-7": {
 				type: "oauth",
 				access: "c7",
 				refresh: "r7",
@@ -8642,8 +8703,8 @@ test("a confirmed-available account outranks one whose state is merely unknown",
 			lastProbeAtByProvider: {},
 			invalidatedByProvider: {},
 			usageByProvider: {
-				"openai-codex-account-7": {
-					provider: "openai-codex-account-7",
+				"openai-codex-7": {
+					provider: "openai-codex-7",
 					family: "codex",
 					fetchedAt: now,
 					plan: "free",
@@ -8660,7 +8721,7 @@ test("a confirmed-available account outranks one whose state is merely unknown",
 	await t.command("best");
 
 	assert.ok(
-		t.rec.setModels.some((m: string) => m.startsWith("openai-codex-account-7/")),
+		t.rec.setModels.some((m: string) => m.startsWith("openai-codex-7/")),
 		`the confirmed account must win; switches: ${JSON.stringify(t.rec.setModels)}`,
 	);
 });
@@ -8887,7 +8948,7 @@ test("only-active never makes a model Pi knows on its own unresolvable", async (
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c2",
 				refresh: "cr2",
@@ -8917,7 +8978,7 @@ test("only-active never makes a model Pi knows on its own unresolvable", async (
 		"and so must Pi's own anthropic provider, even though it is not the active one",
 	);
 	assert.ok(
-		resolvable("openai-codex-account-2"),
+		resolvable("openai-codex-2"),
 		"account aliases also remain in the public Pi catalog",
 	);
 });
@@ -8927,7 +8988,7 @@ test("only-active never empties a public provider, including account aliases", a
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c2",
 				refresh: "cr2",
@@ -9386,7 +9447,7 @@ test("contextGuard and continueAfterCompaction can each be turned off alone", as
 /** Three live families plus a per-token provider, none of them cooling. */
 const LADDER_ACCOUNTS = {
 	anthropic: { type: "oauth" as const, access: "a", refresh: "ar" },
-	"kimi-coding-account-2": { type: "oauth" as const, access: "k", refresh: "kr", accountId: "k2" },
+	"kimi-coding-2": { type: "oauth" as const, access: "k", refresh: "kr", accountId: "k2" },
 	cursor: { type: "oauth" as const, access: "c", refresh: "cr", accountId: "cur" },
 	openrouter: { type: "api_key" as const, key: "or-key" },
 };
@@ -9458,14 +9519,14 @@ test("the ladder never pulls work off the current family while a sibling is free
 		accounts: {
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
 			"openai-codex": { type: "oauth", access: "o", refresh: "or2", accountId: "c1" },
-			"openai-codex-account-2": { type: "oauth", access: "o2", refresh: "or3", accountId: "c2" },
+			"openai-codex-2": { type: "oauth", access: "o2", refresh: "or3", accountId: "c2" },
 		},
 		current: { provider: "openai-codex", id: "gpt-5.5" },
 		config: { providerPriority: ["anthropic", "openai-codex"] },
 	});
 	await finishError(t, "openai-codex", "gpt-5.5", "429 rate limit");
 	assert.ok(
-		t.rec.setModels[0]?.startsWith("openai-codex-account-2/"),
+		t.rec.setModels[0]?.startsWith("openai-codex-2/"),
 		`same-family failover outranks the ladder; got ${JSON.stringify(t.rec.setModels)}`,
 	);
 });
@@ -9477,7 +9538,7 @@ test("the ladder never sends work to an account the provider says is spent", asy
 	const t = setup({
 		accounts: {
 			anthropic: { type: "oauth", access: "a", refresh: "ar" },
-			"openai-codex-account-3": { type: "oauth", access: "c3", refresh: "r3", accountId: "codex-3" },
+			"openai-codex-3": { type: "oauth", access: "c3", refresh: "r3", accountId: "codex-3" },
 			alibaba: { type: "api_key", key: "qwen-key" },
 		},
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
@@ -9490,8 +9551,8 @@ test("the ladder never sends work to an account the provider says is spent", asy
 			lastProbeAtByProvider: {},
 			invalidatedByProvider: {},
 			usageByProvider: {
-				"openai-codex-account-3": {
-					provider: "openai-codex-account-3",
+				"openai-codex-3": {
+					provider: "openai-codex-3",
 					family: "codex",
 					fetchedAt: now - 60 * 60 * 1000,
 					primary: { usedPercent: 100, resetAt: now + 14 * 24 * 60 * 60 * 1000 },
@@ -9644,7 +9705,7 @@ test("settings.json is NOT judged before a switch has happened", async () => {
 	// about that would be noise on every single startup.
 	const t = setup({
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
-		settings: { defaultProvider: "openai-codex-account-2", defaultModel: "gpt-5.5" },
+		settings: { defaultProvider: "openai-codex-2", defaultModel: "gpt-5.5" },
 	});
 	await t.fire("session_start");
 	assert.equal(contractWarning(t), undefined, `notifies=${t.rec.notifies.join(" | ")}`);
@@ -9660,15 +9721,15 @@ test("after a switch, settings drift is diagnosed only on Pi versions that auto-
 	await t.fire("session_start");
 	assert.equal(contractWarning(t), undefined, "nothing to judge yet");
 
-	t.setCurrent("openai-codex-account-2", "gpt-5.5");
-	await t.fire("model_select", { model: { provider: "openai-codex-account-2", id: "gpt-5.5" } });
+	t.setCurrent("openai-codex-2", "gpt-5.5");
+	await t.fire("model_select", { model: { provider: "openai-codex-2", id: "gpt-5.5" } });
 	await t.fire("agent_start");
 
 	const warning = contractWarning(t);
 	if (piAutoPersistsSelectedModel(PI_HOST_VERSION)) {
 		assert.ok(warning, `expected a legacy stale-default warning; notifies=${t.rec.notifies.join(" | ")}`);
 		assert.match(warning, /anthropic\/claude-opus-4-8/);
-		assert.match(warning, /openai-codex-account-2\/gpt-5\.5/);
+		assert.match(warning, /openai-codex-2\/gpt-5\.5/);
 		assert.match(warning, /child/);
 	} else {
 		assert.equal(
@@ -9695,12 +9756,12 @@ test("after a switch, settings.json naming the live model is silent", async () =
 	});
 	await t.fire("session_start");
 	// Pi did its job: the file follows the switch.
-	t.setCurrent("openai-codex-account-2", "gpt-5.5");
+	t.setCurrent("openai-codex-2", "gpt-5.5");
 	writeFileSync(
 		SETTINGS,
-		JSON.stringify({ defaultProvider: "openai-codex-account-2", defaultModel: "gpt-5.5" }),
+		JSON.stringify({ defaultProvider: "openai-codex-2", defaultModel: "gpt-5.5" }),
 	);
-	await t.fire("model_select", { model: { provider: "openai-codex-account-2", id: "gpt-5.5" } });
+	await t.fire("model_select", { model: { provider: "openai-codex-2", id: "gpt-5.5" } });
 	await t.fire("agent_start");
 	assert.equal(contractWarning(t), undefined, `notifies=${t.rec.notifies.join(" | ")}`);
 	await t.fire("session_shutdown");
@@ -9720,7 +9781,7 @@ test("with the proxy off, status says which slots an extension-free child cannot
 		config: { childProxy: false },
 		accounts: {
 			anthropic: { type: "oauth", access: "a-tok-1", refresh: "a-ref-1" },
-			"openai-codex-account-2": { type: "oauth", access: "c-tok-2", refresh: "c-ref-2" },
+			"openai-codex-2": { type: "oauth", access: "c-tok-2", refresh: "c-ref-2" },
 			zai: { type: "api_key", key: "sk-zai" },
 		},
 	});
@@ -9730,7 +9791,7 @@ test("with the proxy off, status says which slots an extension-free child cannot
 	const status = t.rec.notifies.at(-1) ?? "";
 	assert.match(status, /Extension-free children: \d+\/\d+ rotation slots usable/);
 	// The numbered OAuth slot is the unusable one; the built-in and the API-key account are not.
-	assert.match(status, /cannot authenticate: [^\n]*openai-codex-account-2/);
+	assert.match(status, /cannot authenticate: [^\n]*openai-codex-2/);
 	assert.equal(/cannot authenticate: [^\n]*\bzai\b/.test(status), false, status);
 	await t.fire("session_shutdown");
 });
@@ -9741,15 +9802,15 @@ test("with the proxy off, status warns that the saved default a bare unpinned ch
 	// silently falls back to another provider. Explicitly pinned broker/subagent children bypass it.
 	rmSync(MODELS, { force: true });
 	const t = setup({
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
-		settings: { defaultProvider: "openai-codex-account-2", defaultModel: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
+		settings: { defaultProvider: "openai-codex-2", defaultModel: "gpt-5.5" },
 		config: { childProxy: false },
 	});
 	await t.fire("session_start");
 	t.rec.notifies.length = 0;
 	await t.command("status");
 	const status = t.rec.notifies.at(-1) ?? "";
-	assert.match(status, /openai-codex-account-2/);
+	assert.match(status, /openai-codex-2/);
 	assert.match(status, /first-available provider/);
 	await t.fire("session_shutdown");
 });
@@ -9805,12 +9866,12 @@ test("a second process that cannot own the canonical port leaves the owner's fil
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		accounts: {
 			anthropic: { type: "oauth", access: "a-tok-1", refresh: "a-ref-1" },
-			"openai-codex-account-2": { type: "oauth", access: "c-tok-2", refresh: "c-ref-2" },
+			"openai-codex-2": { type: "oauth", access: "c-tok-2", refresh: "c-ref-2" },
 		},
 	});
 	await owner.fire("session_start");
 	const ownerRoute = JSON.parse(readFileSync(MODELS, "utf8")).providers[
-		"openai-codex-account-2"
+		"openai-codex-2"
 	]?.baseUrl;
 	assert.match(
 		String(ownerRoute),
@@ -9818,7 +9879,7 @@ test("a second process that cannot own the canonical port leaves the owner's fil
 		"precondition: the owner published its own loopback route",
 	);
 	assert.equal(
-		JSON.parse(readFileSync(AUTH, "utf8"))["openai-codex-account-2"]?.type,
+		JSON.parse(readFileSync(AUTH, "utf8"))["openai-codex-2"]?.type,
 		"api_key",
 		"precondition: the owner shadowed the credential a child must not see",
 	);
@@ -9833,7 +9894,7 @@ test("a second process that cannot own the canonical port leaves the owner's fil
 	});
 	await second.fire("session_start");
 	assert.equal(
-		JSON.parse(readFileSync(MODELS, "utf8")).providers["openai-codex-account-2"].baseUrl,
+		JSON.parse(readFileSync(MODELS, "utf8")).providers["openai-codex-2"].baseUrl,
 		ownerRoute,
 		"a non-owner must not repoint the owner's published route at itself",
 	);
@@ -9841,12 +9902,12 @@ test("a second process that cannot own the canonical port leaves the owner's fil
 	await second.fire("session_shutdown");
 	const after = JSON.parse(readFileSync(MODELS, "utf8"));
 	assert.equal(
-		after.providers?.["openai-codex-account-2"]?.baseUrl,
+		after.providers?.["openai-codex-2"]?.baseUrl,
 		ownerRoute,
 		"a non-owner must not unpublish the owner's route on its own shutdown",
 	);
 	assert.equal(
-		JSON.parse(readFileSync(AUTH, "utf8"))["openai-codex-account-2"]?.type,
+		JSON.parse(readFileSync(AUTH, "utf8"))["openai-codex-2"]?.type,
 		"api_key",
 		"a non-owner must not restore credentials the owner is still shadowing",
 	);
@@ -9860,7 +9921,7 @@ test("a slot published against a parent-owned loopback route counts as usable", 
 		MODELS,
 		JSON.stringify({
 			providers: {
-				"openai-codex-account-2": {
+				"openai-codex-2": {
 					api: "openai-codex-responses",
 					baseUrl: "http://127.0.0.1:41999/v1",
 					apiKey: "codex-proxy",
@@ -9876,7 +9937,7 @@ test("a slot published against a parent-owned loopback route counts as usable", 
 		await t.command("status");
 		const status = t.rec.notifies.at(-1) ?? "";
 		assert.equal(
-			/cannot authenticate: [^\n]*openai-codex-account-2/.test(status),
+			/cannot authenticate: [^\n]*openai-codex-2/.test(status),
 			false,
 			status,
 		);
@@ -9943,10 +10004,10 @@ test("with the proxy on, the OAuth slots a child could not use become usable", a
 	rmSync(MODELS, { force: true });
 	const t = setup({
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
-		settings: { defaultProvider: "openai-codex-account-2", defaultModel: "gpt-5.5" },
+		settings: { defaultProvider: "openai-codex-2", defaultModel: "gpt-5.5" },
 		accounts: {
 			anthropic: { type: "oauth", access: "a-tok-1", refresh: "a-ref-1" },
-			"openai-codex-account-2": { type: "oauth", access: "c-tok-2", refresh: "c-ref-2" },
+			"openai-codex-2": { type: "oauth", access: "c-tok-2", refresh: "c-ref-2" },
 		},
 	});
 	try {
@@ -9955,7 +10016,7 @@ test("with the proxy on, the OAuth slots a child could not use become usable", a
 		await t.command("status");
 		const status = t.rec.notifies.at(-1) ?? "";
 		assert.equal(
-			/cannot authenticate: [^\n]*openai-codex-account-2/.test(status),
+			/cannot authenticate: [^\n]*openai-codex-2/.test(status),
 			false,
 			status,
 		);
@@ -9963,7 +10024,7 @@ test("with the proxy on, the OAuth slots a child could not use become usable", a
 
 		// And the route it was published against is this machine, with a non-secret placeholder —
 		// the real OAuth token must never be written into a file a child reads.
-		const slot = JSON.parse(readFileSync(MODELS, "utf8")).providers["openai-codex-account-2"];
+		const slot = JSON.parse(readFileSync(MODELS, "utf8")).providers["openai-codex-2"];
 		assert.ok(slot, "the slot must be published for a bare child to resolve it");
 		assert.equal(new URL(slot.baseUrl).hostname, "127.0.0.1");
 		// A key must be published or Pi refuses the provider outright; which shape it takes per
@@ -10014,7 +10075,7 @@ test("the proxy swaps the placeholder for the real token and never forwards the 
 	const t = setup({
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		accounts: {
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c-tok-2",
 				refresh: "c-ref-2",
@@ -10026,7 +10087,7 @@ test("the proxy swaps the placeholder for the real token and never forwards the 
 	const seen: Array<{ url: string; headers: Record<string, string> }> = [];
 	try {
 		await t.fire("session_start");
-		const slot = JSON.parse(readFileSync(MODELS, "utf8")).providers["openai-codex-account-2"];
+		const slot = JSON.parse(readFileSync(MODELS, "utf8")).providers["openai-codex-2"];
 		assert.ok(slot?.baseUrl, "the slot must be published against the running proxy");
 
 		globalThis.fetch = (async (input: any, init: any) => {
@@ -10068,14 +10129,14 @@ test("the proxy refuses a caller that did not come from a slot we published", as
 	const t = setup({
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		accounts: {
-			"openai-codex-account-2": { type: "oauth", access: "c-tok-2", refresh: "c-ref-2" },
+			"openai-codex-2": { type: "oauth", access: "c-tok-2", refresh: "c-ref-2" },
 		},
 	});
 	const realFetch = globalThis.fetch;
 	let upstreamCalls = 0;
 	try {
 		await t.fire("session_start");
-		const slot = JSON.parse(readFileSync(MODELS, "utf8")).providers["openai-codex-account-2"];
+		const slot = JSON.parse(readFileSync(MODELS, "utf8")).providers["openai-codex-2"];
 		globalThis.fetch = (async () => {
 			upstreamCalls++;
 			return new Response("{}", { status: 200 });
@@ -10091,7 +10152,7 @@ test("the proxy refuses a caller that did not come from a slot we published", as
 		assert.equal(wrongKey.body.includes("sk-someone-elses-key"), false);
 
 		const port = new URL(slot.baseUrl).port;
-		const unknownSlot = await callProxy(`http://127.0.0.1:${port}/anthropic-account-9`, "/v1/messages", {
+		const unknownSlot = await callProxy(`http://127.0.0.1:${port}/anthropic-9`, "/v1/messages", {
 			authorization: `Bearer ${slot.apiKey}`,
 		});
 		assert.equal(unknownSlot.status, 404);
@@ -10111,14 +10172,14 @@ test("the proxy refuses a WebSocket upgrade so Pi falls back to SSE without a wa
 	const t = setup({
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		accounts: {
-			"openai-codex-account-2": { type: "oauth", access: "c-tok-2", refresh: "c-ref-2" },
+			"openai-codex-2": { type: "oauth", access: "c-tok-2", refresh: "c-ref-2" },
 		},
 	});
 	const realFetch = globalThis.fetch;
 	let upstreamCalls = 0;
 	try {
 		await t.fire("session_start");
-		const slot = JSON.parse(readFileSync(MODELS, "utf8")).providers["openai-codex-account-2"];
+		const slot = JSON.parse(readFileSync(MODELS, "utf8")).providers["openai-codex-2"];
 		globalThis.fetch = (async () => {
 			upstreamCalls++;
 			return new Response("{}", { status: 200 });
@@ -10146,7 +10207,7 @@ test("the Codex slot is published with a token-shaped placeholder that carries n
 	const t = setup({
 		current: { provider: "anthropic", id: "claude-opus-4-8" },
 		accounts: {
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "c-tok-2",
 				refresh: "c-ref-2",
@@ -10157,7 +10218,7 @@ test("the Codex slot is published with a token-shaped placeholder that carries n
 	try {
 		await t.fire("session_start");
 		const published = readFileSync(MODELS, "utf8");
-		const slot = JSON.parse(published).providers["openai-codex-account-2"];
+		const slot = JSON.parse(published).providers["openai-codex-2"];
 		assert.equal(slot.api, "openai-codex-responses");
 		const payload = JSON.parse(
 			Buffer.from(String(slot.apiKey).split(".")[1], "base64").toString("utf8"),
@@ -10176,7 +10237,7 @@ test("the Codex slot is published with a token-shaped placeholder that carries n
 // The rotation that never sent a request
 //
 // Recorded on a real machine: 275 account switches in four minutes, alternating between
-// openai-codex-account-2 and openai-codex-account-3 roughly every 1.24 s, with not one request
+// openai-codex-2 and openai-codex-3 roughly every 1.24 s, with not one request
 // leaving the machine and a free Anthropic account sitting unasked at the top of the ladder.
 // Esc did nothing because there was no run to cancel, and `/multi-account stop` had to be typed
 // several times before it took.
@@ -10191,8 +10252,8 @@ test("the Codex slot is published with a token-shaped placeholder that carries n
 /** Four accounts: three spent Codex slots and one live Anthropic one. */
 const SPENT_CODEX_FLEET: Account = {
 	"openai-codex": { type: "oauth", access: "c1", refresh: "r1", accountId: "codex-1" },
-	"openai-codex-account-2": { type: "oauth", access: "c2", refresh: "r2", accountId: "codex-2" },
-	"openai-codex-account-3": { type: "oauth", access: "c3", refresh: "r3", accountId: "codex-3" },
+	"openai-codex-2": { type: "oauth", access: "c2", refresh: "r2", accountId: "codex-2" },
+	"openai-codex-3": { type: "oauth", access: "c3", refresh: "r3", accountId: "codex-3" },
 	anthropic: { type: "oauth", access: "a1", refresh: "ar1" },
 };
 
@@ -10217,8 +10278,8 @@ function spentCodexFleetState(now: number, extra: Record<string, unknown> = {}) 
 		invalidatedByProvider: {},
 		usageByProvider: {
 			"openai-codex": spentCodexUsage("openai-codex", now),
-			"openai-codex-account-2": spentCodexUsage("openai-codex-account-2", now),
-			"openai-codex-account-3": spentCodexUsage("openai-codex-account-3", now),
+			"openai-codex-2": spentCodexUsage("openai-codex-2", now),
+			"openai-codex-3": spentCodexUsage("openai-codex-3", now),
 			...extra,
 		},
 		lastSwitches: [],
@@ -10284,7 +10345,7 @@ test("the resume timer only rotates onto an account it could actually resume on"
 	const now = Date.now();
 	const t = setup({
 		accounts: SPENT_CODEX_FLEET,
-		current: { provider: "openai-codex-account-2", id: "gpt-5.5" },
+		current: { provider: "openai-codex-2", id: "gpt-5.5" },
 		config: { pendingPollMs: 25 },
 		seedState: spentCodexFleetState(now),
 	});
@@ -10294,7 +10355,7 @@ test("the resume timer only rotates onto an account it could actually resume on"
 
 	await finishError(
 		t,
-		"openai-codex-account-2",
+		"openai-codex-2",
 		"gpt-5.5",
 		"Codex error: The usage limit has been reached",
 	);
@@ -10423,10 +10484,10 @@ test("a routed compaction asks a few accounts, not the whole fleet", async () =>
 	const t = setup({
 		accounts: {
 			"openai-codex": { type: "oauth", access: "c1", refresh: "r1", accountId: "codex-1" },
-			"openai-codex-account-2": { type: "oauth", access: "c2", refresh: "r2", accountId: "codex-2" },
-			"openai-codex-account-3": { type: "oauth", access: "c3", refresh: "r3", accountId: "codex-3" },
+			"openai-codex-2": { type: "oauth", access: "c2", refresh: "r2", accountId: "codex-2" },
+			"openai-codex-3": { type: "oauth", access: "c3", refresh: "r3", accountId: "codex-3" },
 			anthropic: { type: "oauth", access: "a1", refresh: "ar1" },
-			"anthropic-account-2": { type: "oauth", access: "a2", refresh: "ar2" },
+			"anthropic-2": { type: "oauth", access: "a2", refresh: "ar2" },
 			openrouter: { type: "api_key", key: "or-key" },
 			zai: { type: "api_key", key: "zai-key" },
 		},
@@ -10627,16 +10688,16 @@ test("an unanswered guard compaction still resumes the interrupted task", async 
  */
 const WIDE_FLEET: Account = {
 	anthropic: { type: "oauth", access: "a1", refresh: "r1" },
-	"anthropic-account-2": { type: "oauth", access: "a2", refresh: "r2" },
+	"anthropic-2": { type: "oauth", access: "a2", refresh: "r2" },
 	"openai-codex": { type: "oauth", access: "c1", refresh: "r3", accountId: "codex-1" },
-	"openai-codex-account-2": { type: "oauth", access: "c2", refresh: "r4", accountId: "codex-2" },
-	"openai-codex-account-3": { type: "oauth", access: "c3", refresh: "r5", accountId: "codex-3" },
-	"openai-codex-account-4": { type: "oauth", access: "c4", refresh: "r7", accountId: "codex-4" },
-	"openai-codex-account-5": { type: "oauth", access: "c5", refresh: "r8", accountId: "codex-5" },
-	"openai-codex-account-6": { type: "oauth", access: "c6", refresh: "r9", accountId: "codex-6" },
-	"openai-codex-account-7": { type: "oauth", access: "c7", refresh: "r10", accountId: "codex-7" },
+	"openai-codex-2": { type: "oauth", access: "c2", refresh: "r4", accountId: "codex-2" },
+	"openai-codex-3": { type: "oauth", access: "c3", refresh: "r5", accountId: "codex-3" },
+	"openai-codex-4": { type: "oauth", access: "c4", refresh: "r7", accountId: "codex-4" },
+	"openai-codex-5": { type: "oauth", access: "c5", refresh: "r8", accountId: "codex-5" },
+	"openai-codex-6": { type: "oauth", access: "c6", refresh: "r9", accountId: "codex-6" },
+	"openai-codex-7": { type: "oauth", access: "c7", refresh: "r10", accountId: "codex-7" },
 	"kimi-coding": { type: "api_key", key: "k1" },
-	"kimi-coding-account-2": { type: "oauth", access: "k2", refresh: "r6" },
+	"kimi-coding-2": { type: "oauth", access: "k2", refresh: "r6" },
 	cursor: { type: "oauth", access: "cu", refresh: "r11" },
 	openrouter: { type: "api_key", key: "or" },
 	zai: { type: "api_key", key: "z" },
@@ -10909,14 +10970,14 @@ test("concurrent OAuth recovery requests share one forced refresh", async () => 
 
 test("two extension instances retain each other's newly observed account failures", async () => {
  const a = setup({ current: { provider: "anthropic", id: "claude-opus-4-8" }, config: { autoContinue: false } });
- const b = setup({ current: { provider: "openai-codex-account-2", id: "gpt-5.5" }, config: { autoContinue: false } });
+ const b = setup({ current: { provider: "openai-codex-2", id: "gpt-5.5" }, config: { autoContinue: false } });
  await finishError(a, "anthropic", "claude-opus-4-8", "429 usage limit");
  const first = a.readState().exhaustedUntilByProvider.anthropic;
- await finishError(b, "openai-codex-account-2", "gpt-5.5", "429 usage limit");
+ await finishError(b, "openai-codex-2", "gpt-5.5", "429 usage limit");
  const state = b.readState();
  assert.equal(state.exhaustedUntilByProvider.anthropic, first);
- assert.ok(state.exhaustedUntilByProvider["openai-codex-account-2"] > Date.now());
+ assert.ok(state.exhaustedUntilByProvider["openai-codex-2"] > Date.now());
  await a.fire("session_shutdown");
- assert.ok(a.readState().exhaustedUntilByProvider["openai-codex-account-2"] > Date.now());
+ assert.ok(a.readState().exhaustedUntilByProvider["openai-codex-2"] > Date.now());
  await b.fire("session_shutdown");
 });

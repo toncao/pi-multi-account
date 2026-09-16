@@ -32,15 +32,15 @@ import {
 
 test("every rotation slot of one account collapses to a single group", () => {
   // Preferring one numbered slot over its sibling is rotation's job, not the ladder's.
-  assert.equal(normalizeGroup("openai-codex-account-3"), "openai-codex");
-  assert.equal(normalizeGroup("kimi-coding-account-2"), "kimi-coding");
-  assert.equal(normalizeGroup("cursor-account-2"), "cursor");
+  assert.equal(normalizeGroup("openai-codex-3"), "openai-codex");
+  assert.equal(normalizeGroup("kimi-coding-2"), "kimi-coding");
+  assert.equal(normalizeGroup("cursor-2"), "cursor");
   assert.equal(normalizeGroup("openai-codex"), "openai-codex");
 });
 
 test("a provider/model pair names its group", () => {
   assert.equal(normalizeGroup("openai-codex/gpt-5.6-sol"), "openai-codex");
-  assert.equal(normalizeGroup("anthropic-account-2/claude-opus-5"), "anthropic");
+  assert.equal(normalizeGroup("anthropic-2/claude-opus-5"), "anthropic");
 });
 
 test("the nicknames people actually type are understood", () => {
@@ -56,7 +56,7 @@ test("a provider this build has never heard of is still rankable", () => {
   for (const group of ["openrouter", "zai", "minimax", "opencode-go-api", "deepseek"]) {
     assert.equal(normalizeGroup(group), group, `${group} must survive normalisation`);
   }
-  assert.equal(normalizeGroup("brand-new-provider-account-4"), "brand-new-provider");
+  assert.equal(normalizeGroup("brand-new-provider-4"), "brand-new-provider");
 });
 
 test("normalizePriority cleans a list without silently reordering it", () => {
@@ -123,8 +123,8 @@ test("the ladder is a total order over the groups it names", () => {
 
 test("ranking reads slot names and nicknames, not just canonical ids", () => {
   const ladder = normalizePriority("claude codex");
-  assert.equal(priorityRank("anthropic-account-2", ladder), 0);
-  assert.equal(priorityRank("openai-codex-account-7/gpt-5.6-terra", ladder), 1);
+  assert.equal(priorityRank("anthropic-2", ladder), 0);
+  assert.equal(priorityRank("openai-codex-7/gpt-5.6-terra", ladder), 1);
 });
 
 // ---------------------------------------------------------------------------

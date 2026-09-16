@@ -14,7 +14,7 @@ const NOW = Date.UTC(2026, 5, 13, 12, 0, 0);
 
 test("parses Codex 5h and weekly usage response", () => {
 	const snapshot = parseCodexUsageBody(
-		"openai-codex-account-2",
+		"openai-codex-2",
 		{
 			plan_type: "plus",
 			rate_limit: {
@@ -77,7 +77,7 @@ test("Ollama /api/me surfaces plan tier, renewal date, and suspended status", ()
 
 test("parses Ollama session and weekly quota fractions with forecast reset boundaries", () => {
 	const snapshot = parseOllamaUsageBody(
-		"ollama-account-2",
+		"ollama-2",
 		{
 			limits: {
 				session: { usage: 0.046, models: [{ name: "glm-5", request_count: 3 }] },
@@ -158,7 +158,7 @@ test("Ollama keeps the plan snapshot when the best-effort usage endpoint fails",
 
 test("parses case-insensitive Codex response headers", () => {
 	const snapshot = parseCodexUsageHeaders(
-		"openai-codex-account-4",
+		"openai-codex-4",
 		{
 			"X-Codex-Primary-Used-Percent": "73",
 			"x-codex-primary-window-minutes": "300",
@@ -177,7 +177,7 @@ test("parses case-insensitive Codex response headers", () => {
 
 test("parses Anthropic OAuth usage windows", () => {
 	const snapshot = parseAnthropicUsageBody(
-		"anthropic-account-2",
+		"anthropic-2",
 		{
 			five_hour: { utilization: 84, resets_at: new Date(NOW + 90 * 60_000).toISOString() },
 			seven_day: { utilization: 12, resets_at: new Date(NOW + 3 * 86_400_000).toISOString() },
@@ -206,7 +206,7 @@ test("Codex usage fetch sends the account id and never exposes the token in the 
 	}) as typeof fetch;
 
 	const snapshot = await fetchUsageSnapshot(
-		"openai-codex-account-2",
+		"openai-codex-2",
 		{ type: "oauth", access: "secret-access-token", accountId: "account-id" },
 		{ fetchImpl, credentialHash: "safe-hash" },
 	);
@@ -222,7 +222,7 @@ test("the provider's own allowed/limit_reached verdict is carried, not just the 
 	// opinion from `used_percent`. On a real machine two accounts answered `allowed: true` while
 	// reading 98%, and the extension kept them benched: the account said "yes", the percentage
 	// said "nearly out", and only the percentage was ever read.
-	const free = parseCodexUsageBody("openai-codex-account-2", {
+	const free = parseCodexUsageBody("openai-codex-2", {
 		plan_type: "free",
 		rate_limit: {
 			allowed: true,
@@ -237,7 +237,7 @@ test("the provider's own allowed/limit_reached verdict is carried, not just the 
 	});
 	assert.equal(free?.serviceable, true, "an account the provider allows must be marked usable");
 
-	const spent = parseCodexUsageBody("openai-codex-account-3", {
+	const spent = parseCodexUsageBody("openai-codex-3", {
 		plan_type: "free",
 		rate_limit: {
 			allowed: false,
@@ -273,7 +273,7 @@ test("the account's identity travels with its usage, and shows in the footer", (
 	// With seven Codex slots called A2…A7, the footer named the SLOT and nothing else, so there
 	// was no way to tell which real account was in use — the one piece of information needed to
 	// know whose quota is burning. The usage response carries the email; it was thrown away.
-	const snapshot = parseCodexUsageBody("openai-codex-account-2", {
+	const snapshot = parseCodexUsageBody("openai-codex-2", {
 		plan_type: "free",
 		email: "alice@example.com",
 		rate_limit: {
@@ -343,7 +343,7 @@ test("a window is labelled by its real length, and the provider's verdict beats 
 	// reading that convinces someone their working accounts are being ignored.
 	const now = Date.now();
 	const snapshot = parseCodexUsageBody(
-		"openai-codex-account-6",
+		"openai-codex-6",
 		{
 			plan_type: "free",
 			email: "bob@example.com",
@@ -373,7 +373,7 @@ test("a window is labelled by its real length, and the provider's verdict beats 
 test("a blocked account still reads as blocked", () => {
 	const now = Date.now();
 	const snapshot = parseCodexUsageBody(
-		"openai-codex-account-3",
+		"openai-codex-3",
 		{
 			plan_type: "free",
 			rate_limit: {

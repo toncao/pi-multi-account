@@ -225,7 +225,7 @@ test("a Cursor provider that loads registers every account slot", () => {
 		`the base Cursor account must be registered, got: ${result.registeredProviders.join(", ")}`,
 	);
 	assert.ok(
-		result.registeredProviders.includes("cursor-account-2"),
+		result.registeredProviders.includes("cursor-2"),
 		"the next free Cursor slot must exist so /login can offer it",
 	);
 });

@@ -103,7 +103,7 @@ test("auth.json: the check never carries a secret in its output", () => {
 
 test("models.json: a bare model id string is caught, and the message says how bad it is", () => {
   const verdict = checkModelsShape({
-    providers: { "kimi-coding-account-2": { api: "anthropic-messages", models: ["k3", "k3-256k"] } },
+    providers: { "kimi-coding-2": { api: "anthropic-messages", models: ["k3", "k3-256k"] } },
   });
   assert.equal(verdict.ok, false);
   assert.match(verdict.problems[0], /2 model entries are a bare string/);
@@ -132,7 +132,7 @@ test("models.json: structural nonsense is reported rather than thrown", () => {
 // ---------------------------------------------------------------------------
 
 test("settings.json: both keys present is the healthy case", () => {
-  const verdict = checkSettingsShape({ defaultProvider: "openai-codex-account-4", defaultModel: "gpt-5.6-sol" });
+  const verdict = checkSettingsShape({ defaultProvider: "openai-codex-4", defaultModel: "gpt-5.6-sol" });
   assert.equal(verdict.ok, true);
 });
 
@@ -156,11 +156,11 @@ test("settings.json: a wrong type is caught even when the key exists", () => {
 // settings.json tracking the LIVE model — legacy Pi <=0.84.2 only
 // ---------------------------------------------------------------------------
 
-const active = { provider: "openai-codex-account-4", id: "gpt-5.6-sol" };
+const active = { provider: "openai-codex-4", id: "gpt-5.6-sol" };
 
 test("settings.json naming the running model is the whole point, and passes", () => {
   const verdict = checkSettingsTracksActive(
-    { defaultProvider: "openai-codex-account-4", defaultModel: "gpt-5.6-sol" },
+    { defaultProvider: "openai-codex-4", defaultModel: "gpt-5.6-sol" },
     active,
   );
   assert.equal(verdict.ok, true);
@@ -175,7 +175,7 @@ test("a stale default is caught, and the message names both models", () => {
   );
   assert.equal(verdict.ok, false);
   assert.match(verdict.problems[0], /anthropic\/claude-opus-5/);
-  assert.match(verdict.problems[0], /openai-codex-account-4\/gpt-5\.6-sol/);
+  assert.match(verdict.problems[0], /openai-codex-4\/gpt-5\.6-sol/);
   // Without the consequence spelled out this reads as cosmetic drift rather than "your children
   // are running on the wrong account".
   assert.match(verdict.problems[0], /child/);
@@ -183,7 +183,7 @@ test("a stale default is caught, and the message names both models", () => {
 
 test("the model alone differing is still a mismatch", () => {
   const verdict = checkSettingsTracksActive(
-    { defaultProvider: "openai-codex-account-4", defaultModel: "gpt-5.6-mini" },
+    { defaultProvider: "openai-codex-4", defaultModel: "gpt-5.6-mini" },
     active,
   );
   assert.equal(verdict.ok, false);

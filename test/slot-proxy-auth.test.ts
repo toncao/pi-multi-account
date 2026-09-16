@@ -25,19 +25,19 @@ const oauth: AuthBlob = {
 };
 
 test("a numbered Anthropic slot is shadowed to the published placeholder", () => {
-	const step = applyShadowPlan("anthropic-account-2", { "anthropic-account-2": oauth }, {});
+	const step = applyShadowPlan("anthropic-2", { "anthropic-2": oauth }, {});
 	assert.equal(step.changed, true);
-	assert.equal(step.auth["anthropic-account-2"]?.type, "api_key");
-	assert.equal(step.auth["anthropic-account-2"]?.key, PROXY_PLACEHOLDER_KEY);
-	assert.equal(step.sidecar["anthropic-account-2"]?.access, "access-token");
-	assert.equal(step.sidecar["anthropic-account-2"]?.refresh, "refresh-token");
+	assert.equal(step.auth["anthropic-2"]?.type, "api_key");
+	assert.equal(step.auth["anthropic-2"]?.key, PROXY_PLACEHOLDER_KEY);
+	assert.equal(step.sidecar["anthropic-2"]?.access, "access-token");
+	assert.equal(step.sidecar["anthropic-2"]?.refresh, "refresh-token");
 });
 
 test("a numbered Codex slot uses the JWT-shaped placeholder Pi will parse", () => {
-	const step = applyShadowPlan("openai-codex-account-4", { "openai-codex-account-4": oauth }, {});
+	const step = applyShadowPlan("openai-codex-4", { "openai-codex-4": oauth }, {});
 	assert.equal(step.changed, true);
-	assert.equal(step.auth["openai-codex-account-4"]?.key, PROXY_PLACEHOLDER_JWT);
-	assert.equal(isChildFacingPlaceholder(step.auth["openai-codex-account-4"], "codex"), true);
+	assert.equal(step.auth["openai-codex-4"]?.key, PROXY_PLACEHOLDER_JWT);
+	assert.equal(isChildFacingPlaceholder(step.auth["openai-codex-4"], "codex"), true);
 });
 
 test("base Anthropic is not shadowed: the child still presents OAuth to the loopback", () => {
@@ -48,42 +48,42 @@ test("base Anthropic is not shadowed: the child still presents OAuth to the loop
 });
 
 test("restore writes the OAuth blob back and clears the sidecar", () => {
-	const shadowed = applyShadowPlan("anthropic-account-2", { "anthropic-account-2": oauth }, {});
+	const shadowed = applyShadowPlan("anthropic-2", { "anthropic-2": oauth }, {});
 	const restored = applyRestorePlan(
-		"anthropic-account-2",
+		"anthropic-2",
 		shadowed.auth,
 		shadowed.sidecar,
 	);
 	assert.equal(restored.changed, true);
-	assert.deepEqual(restored.auth["anthropic-account-2"], oauth);
-	assert.equal(restored.sidecar["anthropic-account-2"], undefined);
+	assert.deepEqual(restored.auth["anthropic-2"], oauth);
+	assert.equal(restored.sidecar["anthropic-2"], undefined);
 });
 
 test("a re-login that already restored OAuth to auth.json drops the stale sidecar copy", () => {
 	const restored = applyRestorePlan(
-		"anthropic-account-2",
-		{ "anthropic-account-2": oauth },
-		{ "anthropic-account-2": { type: "oauth", access: "stale" } },
+		"anthropic-2",
+		{ "anthropic-2": oauth },
+		{ "anthropic-2": { type: "oauth", access: "stale" } },
 	);
 	assert.equal(restored.changed, true);
-	assert.equal(restored.auth["anthropic-account-2"]?.access, "access-token");
-	assert.equal(restored.sidecar["anthropic-account-2"], undefined);
+	assert.equal(restored.auth["anthropic-2"]?.access, "access-token");
+	assert.equal(restored.sidecar["anthropic-2"], undefined);
 });
 
 test("the parent still sees OAuth while the child-facing file shows the placeholder", () => {
-	const shadowed = applyShadowPlan("anthropic-account-2", { "anthropic-account-2": oauth }, {});
+	const shadowed = applyShadowPlan("anthropic-2", { "anthropic-2": oauth }, {});
 	const parent = mergeParentAuth(shadowed.auth, shadowed.sidecar);
-	assert.equal(parent["anthropic-account-2"]?.type, "oauth");
-	assert.equal(parent["anthropic-account-2"]?.access, "access-token");
-	assert.equal(shadowed.auth["anthropic-account-2"]?.type, "api_key");
+	assert.equal(parent["anthropic-2"]?.type, "oauth");
+	assert.equal(parent["anthropic-2"]?.access, "access-token");
+	assert.equal(shadowed.auth["anthropic-2"]?.type, "api_key");
 });
 
 test("shadowing many slots leaves unrelated credentials alone", () => {
 	const step = applyShadowAll(
-		["anthropic-account-2", "openai-codex-account-4", "anthropic", "zai"],
+		["anthropic-2", "openai-codex-4", "anthropic", "zai"],
 		{
-			"anthropic-account-2": oauth,
-			"openai-codex-account-4": oauth,
+			"anthropic-2": oauth,
+			"openai-codex-4": oauth,
 			anthropic: oauth,
 			zai: { type: "api_key", key: "sk-real" },
 		},
@@ -92,11 +92,11 @@ test("shadowing many slots leaves unrelated credentials alone", () => {
 	assert.equal(step.changed, true);
 	assert.equal(step.auth.anthropic?.type, "oauth");
 	assert.equal(step.auth.zai?.key, "sk-real");
-	assert.equal(step.auth["anthropic-account-2"]?.type, "api_key");
-	assert.equal(step.auth["openai-codex-account-4"]?.key, PROXY_PLACEHOLDER_JWT);
+	assert.equal(step.auth["anthropic-2"]?.type, "api_key");
+	assert.equal(step.auth["openai-codex-4"]?.key, PROXY_PLACEHOLDER_JWT);
 	const restored = applyRestoreAll(step.auth, step.sidecar);
-	assert.equal(restored.auth["anthropic-account-2"]?.type, "oauth");
-	assert.equal(restored.auth["openai-codex-account-4"]?.type, "oauth");
+	assert.equal(restored.auth["anthropic-2"]?.type, "oauth");
+	assert.equal(restored.auth["openai-codex-4"]?.type, "oauth");
 	assert.equal(Object.keys(restored.sidecar).length, 0);
 });
 
@@ -108,7 +108,7 @@ test("the Anthropic placeholder is not a JWT and the Codex one is", () => {
 
 test("base Cursor is shadowed to the cursor-proxy placeholder, unlike base Anthropic", () => {
 	assert.equal(needsAuthShadow("cursor"), true);
-	assert.equal(needsAuthShadow("cursor-account-2"), true);
+	assert.equal(needsAuthShadow("cursor-2"), true);
 	assert.equal(needsAuthShadow("anthropic"), false);
 	const step = applyShadowPlan("cursor", { cursor: oauth }, {});
 	assert.equal(step.changed, true);

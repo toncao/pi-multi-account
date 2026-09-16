@@ -44,6 +44,7 @@
     "index.ts",
     "provider-payload-stream.ts",
     "auth-file-transaction.ts",
+    "legacy-slot-migration.ts",
     "state-file-transaction.ts",
     "model-catalog.ts",
     "usage.ts",

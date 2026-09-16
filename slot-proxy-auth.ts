@@ -5,7 +5,7 @@
  * ## Why this exists
  *
  * Pi's `resolveProviderAuth` keys off the stored credential *type* first. For a models.json-only
- * provider (numbered `*-account-N` slots, and Cursor — which is not a Pi built-in) that means:
+ * provider (numbered `*-N` slots, and Cursor — which is not a Pi built-in) that means:
  *
  *   stored OAuth + no OAuth method on the provider → undefined → "No API key found"
  *

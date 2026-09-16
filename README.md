@@ -7,7 +7,7 @@ When the account you are using hits a quota or rate limit, `pi-multi-account` tr
 ## What it does
 
 - **Auto-discovers** every authenticated account from `~/.pi/agent/auth.json` (Anthropic Claude Pro/Max, OpenAI/ChatGPT Codex, Kimi For Coding, Cursor, Qwen/Alibaba, and Ollama) and builds the failover rotation dynamically — no manual config editing.
-- **Grows the rotation on login.** Run `/login`, choose **Use a subscription**, then select a numbered slot such as `anthropic-account-3` or `openai-codex-account-5`. The next discovery sweep adds it to the rotation automatically.
+- **Grows the rotation on login.** Run `/login`, choose **Use a subscription**, then select a numbered slot such as `anthropic-3` or `openai-codex-5`. The next discovery sweep adds it to the rotation automatically.
 - **Auto-discovers new Codex models per account.** At session start (and on `reload` / `rediscover`) it reads OpenAI's authenticated model catalog, mirrors each account's actually available models onto its Pi alias, and follows OpenAI's server priority. A new flagship can therefore win immediately without an extension release or a hard-coded model id.
 - **Handles auth failures without poisoning healthy OAuth accounts.** A generic final 401 briefly cools down a refreshable account and moves the current task forward. Explicit provider verdicts such as `authentication token has been invalidated` force an early refresh; if the refresh token is dead too, the slot is removed and Pi prints the interactive `/login` recovery steps.
 - **Fails over on quota / rate-limit** (429 / 402 / 403 and friends): the exhausted account goes on cooldown (parsed from the provider's own reset metadata when available) and Pi first tries another account with the same model. If it must leave the family, it preserves the model's quality band — Sol/Opus/other frontier flagships stay frontier; Terra/Sonnet stay balanced; Luna/Haiku stay fast — and keeps the session's thinking level. A fresh provider verdict of `blocked` or 100% is skipped automatically instead of wasting the turn; manual `next` remains an explicit one-attempt override for stale telemetry.
@@ -33,7 +33,7 @@ extension still loads and API-key accounts keep rotating; only subscription logi
 and it says so at session start.
 
 > **Anthropic (Claude Pro/Max) works out of the box.** OAuth login and request
-> shaping for the base `anthropic` provider and every `anthropic-account-*` alias
+> shaping for the base `anthropic` provider and every `anthropic-*` alias
 > are built in — no separate `pi-anthropic-auth` install is required. If you
 > already have `pi-anthropic-auth`, the two coexist safely (the shaping is
 > idempotent). OpenAI Codex / ChatGPT and Qwen accounts work as well.
@@ -53,7 +53,7 @@ Add accounts by opening the login picker:
 ```text
 /login
 Use a subscription
-ChatGPT Plus/Pro (Codex openai-codex-account-2)
+ChatGPT Plus/Pro (Codex openai-codex-2)
 /multi-account rediscover
 ```
 
@@ -78,8 +78,8 @@ Example status output:
 pi-multi-account: enabled · auto-discover ON
 Current: anthropic/claude-opus-4-8
 Current limits: Claude | 5h 0% left/2h14m | 7d 92% left/1d18h
-Rotation (3): anthropic → openai-codex → openai-codex-account-2
-Registered login slots: anthropic-account-2, openai-codex-account-2
+Rotation (3): anthropic → openai-codex → openai-codex-2
+Registered login slots: anthropic-2, openai-codex-2
 Cooldowns: none
 Invalidated (need re-login): none
 Pending auto-resume: none
