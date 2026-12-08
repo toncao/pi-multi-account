@@ -2815,7 +2815,30 @@ const FABLE_MODEL_DEFS: Record<string, Record<string, unknown>> = {
 	},
 };
 
-function anthropicModelDef(id: string, providerId: string) {
+/**
+ * Anthropic model metadata as the HOST registry reports it. The host Pi is authoritative: the
+ * pi-ai copy this extension resolves (`piAiGetModel`) can be an older install that predates a
+ * model (e.g. claude-opus-5-5), which made numbered slots fall back to the 200k/32k default while
+ * the base `anthropic` provider correctly reported 1M.
+ */
+const hostAnthropicModelDefs = new Map<string, any>();
+
+export function rememberHostAnthropicModels(models: any[]): void {
+	for (const model of models) {
+		if (model?.provider === "anthropic" && typeof model?.id === "string") {
+			hostAnthropicModelDefs.set(model.id, model);
+		}
+	}
+}
+
+export function anthropicModelDef(id: string, providerId: string) {
+	const host = hostAnthropicModelDefs.get(id);
+	// Host fields win; the local definition only fills fields a sparse host entry omits.
+	if (host) return { ...localAnthropicModelDef(id, providerId), ...host, provider: providerId };
+	return localAnthropicModelDef(id, providerId);
+}
+
+function localAnthropicModelDef(id: string, providerId: string) {
 	const canonical = piAiGetModel("anthropic", id) as any;
 	if (canonical) return { ...canonical, provider: providerId };
 	const fable = FABLE_MODEL_DEFS[id];
@@ -5094,12 +5117,23 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 	 */
 	function refreshRegistryAnthropicModels(ctx: any) {
 		let hostIds: string[] = [];
+		let metadataChanged = false;
 		try {
-			hostIds =
+			const hostModels =
 				ctx?.modelRegistry
 					?.getAll?.()
-					?.filter((model: any) => model?.provider === ANTHROPIC_BASE)
-					?.map((model: any) => model?.id) ?? [];
+					?.filter((model: any) => model?.provider === ANTHROPIC_BASE) ?? [];
+			for (const model of hostModels) {
+				const prev = hostAnthropicModelDefs.get(model?.id);
+				if (
+					!prev ||
+					prev.contextWindow !== model?.contextWindow ||
+					prev.maxTokens !== model?.maxTokens
+				)
+					metadataChanged = true;
+			}
+			rememberHostAnthropicModels(hostModels);
+			hostIds = hostModels.map((model: any) => model?.id);
 		} catch {
 			hostIds = [];
 		}
@@ -5108,7 +5142,7 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 			...DEFAULT_ANTHROPIC_MODELS,
 		]);
 		if (ranked.length === 0) return;
-		if (ranked.join(",") === registryAnthropicModelOrder.join(",")) return;
+		if (!metadataChanged && ranked.join(",") === registryAnthropicModelOrder.join(",")) return;
 		registryAnthropicModelOrder = ranked;
 		// Alias slots are registered from the static list, so a model only the host knows about
 		// would not be selectable on them even once it is ranked first.
