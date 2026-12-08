@@ -2748,7 +2748,7 @@ function apexIdentity(modelId: string | undefined): "astra" | "fable" | undefine
 	if (!modelId) return undefined;
 	const id = modelId.trim().toLowerCase().replace(/^~/, "");
 	if (/(^|[/:-])gpt-6-astra(?:[-/:]|$)/.test(id) || /^gpt-6-astra(?:[-/:]|$)/.test(id)) return "astra";
-	if (/(^|[/:-])claude-fable-5(?:[.-]1)?(?:[-/:]|$)/.test(id) || /^claude-fable-5(?:[.-]1)?(?:[-/:]|$)/.test(id)) return "fable";
+	if (/(^|[/:-])claude-fable-5(?:[.-][12])?(?:[-/:]|$)/.test(id) || /^claude-fable-5(?:[.-][12])?(?:[-/:]|$)/.test(id)) return "fable";
 	return undefined;
 }
 
@@ -2812,6 +2812,12 @@ const FABLE_MODEL_DEFS: Record<string, Record<string, unknown>> = {
 		thinkingLevelMap: { off: null, xhigh: "xhigh", max: "max" },
 		cost: { input: 10, output: 50, cacheRead: 0.25, cacheWrite: 12.5 },
 		compat: { supportsMidConvoEffort: true, forceAdaptiveThinking: true, supportsStrictTools: true },
+	},
+	"claude-fable-5-2": {
+		name: "Claude Fable 5.2",
+		thinkingLevelMap: { off: null, xhigh: "xhigh", max: "max" },
+		cost: { input: 8, output: 40, cacheRead: 0.2, cacheWrite: 10 },
+		compat: { supportsMidConvoEffort: true, forceAdaptiveThinking: true, supportsTemperature: false, supportsStrictTools: true },
 	},
 };
 
