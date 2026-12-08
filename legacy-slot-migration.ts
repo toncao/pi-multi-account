@@ -89,14 +89,12 @@ export function legacySlotRenames(
   ids: Iterable<string>,
   isManagedSlot: ManagedSlotPredicate,
 ): SlotRename[] {
-  const renames = new Map<string, string>();
-  for (const id of ids) {
-    if (typeof id !== "string" || renames.has(id)) continue;
+  const renames: SlotRename[] = [];
+  for (const id of new Set(ids)) {
     const to = canonicalSlotId(id);
-    if (!to || !isManagedSlot(id)) continue;
-    renames.set(id, to);
+    if (to && isManagedSlot(id)) renames.push({ from: id, to });
   }
-  return [...renames].map(([from, to]) => ({ from, to }));
+  return renames;
 }
 
 /** A bare slot id, or the provider half of a `provider/model` reference. */
@@ -272,9 +270,7 @@ export function migrateLegacySlotIds(
   const auth = readJson(paths.auth);
   const sidecar = readJson(paths.sidecar);
   const preview = credentialMigrationPlans(auth, sidecar, isManagedSlot);
-  const authPreview = preview.auth;
-  const sidecarPreview = preview.sidecar;
-  if (authPreview.size > 0 || sidecarPreview.size > 0) {
+  if (preview.auth.size > 0 || preview.sidecar.size > 0) {
     try {
       let authPlan = new Map<string, string>();
       let sidecarPlan = new Map<string, string>();

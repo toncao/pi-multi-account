@@ -3994,18 +3994,6 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 	/** Models of the providers WE hid, freshest copy — the only way back. */
 	const hiddenProviderModels = new Map<string, any[]>();
 
-	/**
-	 * A provider that exists only because this extension registered an alias for
-	 * a managed family base. A bare `-N` suffix is not ownership proof: custom
-	 * providers may use that spelling too. Kept for the
-	 * only-active filter's boundary even though the current filter is a no-op:
-	 * the day it re-narrows, this is the line between our slots and everyone
-	 * else's providers.
-	 */
-	function isOwnRotationSlot(provider: string): boolean {
-		return isManagedAliasSlot(provider, config.qwenProvider);
-	}
-
 	function unhideProvider(provider: string) {
 		const models = hiddenProviderModels.get(provider);
 		if (!models) return;
@@ -10378,14 +10366,15 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 				// non-fatal: in-memory state is still cleared
 			}
 			// Remove all numbered alias slots through Pi's locked credential API so `/multi-account add`
-			// starts fresh at account-2 without overwriting a concurrent login or refresh. Keep base
-			// providers (no -N suffix) and unrelated providers (openrouter, deepseek, zai, etc.).
+			// starts fresh at slot 2 without overwriting a concurrent login or refresh. Keep base
+			// providers and unrelated providers (openrouter, deepseek, zai, or a custom `gateway-2`):
+			// a bare `-N` suffix is not ownership proof.
 			const removedSlots = [
 				...new Set([
 					...Object.keys(readAuthFileRaw()),
 					...Object.keys(readProxyOAuthSidecar()),
 				]),
-			].filter((id) => isOwnRotationSlot(id));
+			].filter((id) => isManagedAliasSlot(id, config.qwenProvider));
 			let failedSlotRemovals = 0;
 			for (const id of removedSlots) {
 				if (!(await removeAuthSlot(ctx, id, false, false))) failedSlotRemovals++;
