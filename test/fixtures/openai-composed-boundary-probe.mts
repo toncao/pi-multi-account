@@ -10,7 +10,7 @@ const agentDir = join(root, "agent"), cwd = join(root, "work"); mkdirSync(agentD
 process.env.PI_CODING_AGENT_DIR = agentDir;
 process.env.OPENAI_API_KEY = "FORBIDDEN_PAID_KEY";
 const grant = { type: "oauth", access: "synthetic-direct-access", refresh: "synthetic-direct-refresh", expires: 4102444800000, clientId: "issued-canary-client", scopes: ["chatgpt.tokens.use.direct"] };
-const alias = "openai-account-2", api = process.argv[2];
+const alias = "openai-2", api = process.argv[2];
 assert.ok(["openai-responses", "openai-completions"].includes(api));
 const authPath = join(agentDir, "auth.json"), modelsPath = join(agentDir, "models.json");
 writeFileSync(authPath, JSON.stringify({ [alias]: grant }));

@@ -53,7 +53,7 @@ export function cloneOpenAIChatGPTProvider(
 	modelsOverride?: readonly any[],
 	assertEffectiveConfiguration?: () => void,
 ): any {
-	if (!supportsOpenAIChatGPT(native) || !/^openai-account-\d+$/.test(id)) {
+	if (!supportsOpenAIChatGPT(native) || !/^openai(?:-account)?-\d+$/.test(id)) {
 		throw new Error("The running Pi host does not expose native OpenAI ChatGPT OAuth for this alias");
 	}
 	const local = new URL(baseUrl);

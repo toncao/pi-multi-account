@@ -96,15 +96,15 @@ export type ProxyFamily = "anthropic" | "codex" | "openai";
  * OAuth blob sits under the same key.
  */
 export function proxyFamilyFor(slotId: string): ProxyFamily | undefined {
-	if (slotId === "anthropic" || /^anthropic-account-\d+$/.test(slotId)) return "anthropic";
-	if (/^openai-codex-account-\d+$/.test(slotId)) return "codex";
-	if (/^openai-account-\d+$/.test(slotId)) return "openai";
+	if (slotId === "anthropic" || /^anthropic(?:-account)?-\d+$/.test(slotId)) return "anthropic";
+	if (/^openai-codex(?:-account)?-\d+$/.test(slotId)) return "codex";
+	if (/^openai(?:-account)?-\d+$/.test(slotId)) return "openai";
 	return undefined;
 }
 
 /** Numbered slots have no built-in OAuth method; the child-facing credential must be an API key. */
 export function needsChildFacingApiKey(slotId: string): boolean {
-	return /(?:-account-\d+)$/.test(slotId) && proxyFamilyFor(slotId) !== undefined;
+	return /(?:-account)?-\d+$/.test(slotId) && proxyFamilyFor(slotId) !== undefined;
 }
 
 /** Where each family's traffic really goes. */

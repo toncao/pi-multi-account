@@ -25,7 +25,7 @@ for (const bundled of [false, true]) for (const stalePeer of [false, true]) {
    const entry = join(dir,"fixture.ts");
    const credential = {type:"oauth",access:"synthetic-access",refresh:"synthetic-refresh",expires:Date.now()+3600000,antigravityVersion:1,accountId:"google:123",projectId:"fixture-project",catalogAt:Date.now(),catalog:[{id:"gemini-4-argon-high",name:"fixture",context:1000000,output:65536,thinking:true,images:false,remaining:1}]};
    writeFileSync(entry,`import {antigravityProvider} from './antigravity/provider.ts';
-export default function(pi){let count=0;pi.registerProvider(antigravityProvider({id:"google-antigravity-account-2",credential:${JSON.stringify(credential)},fetch:async(url,init)=>{
+export default function(pi){let count=0;pi.registerProvider(antigravityProvider({id:"google-antigravity-2",credential:${JSON.stringify(credential)},fetch:async(url,init)=>{
  if(String(url)!=="https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse")throw new Error("Foreign destination");
  const body=JSON.parse(init.body);if(body.project!=="fixture-project"||body.enabled_credit_types.length!==0)throw new Error("Wrong binding");
  const fn=body.request.tools[0].functionDeclarations[0];if(fn.name!=="probe"||!fn.parameters.properties.value)throw new Error("Missing tool schema");
@@ -35,7 +35,7 @@ export default function(pi){let count=0;pi.registerProvider(antigravityProvider(
    const loader = new host.DefaultResourceLoader({cwd:dir,agentDir:dir,settingsManager:host.SettingsManager.inMemory(),noExtensions:true,noSkills:true,noPromptTemplates:true,additionalExtensionPaths:[entry]});
    await loader.reload();const loaded=loader.getExtensions();assert.deepEqual(loaded.errors,[]);
    const p=loaded.runtime.pendingNativeProviderRegistrations[0]?.provider;assert.ok(p);
-   assert.equal(p.id,"google-antigravity-account-2"); assert.equal(p.auth.apiKey,undefined);
+   assert.equal(p.id,"google-antigravity-2"); assert.equal(p.auth.apiKey,undefined);
    const model=p.getModels()[0];assert.equal(model.id,"gemini-4-argon-high");
    const opts={...await p.auth.oauth!.toAuth(credential as any),sessionId:"host-fixture"};
    const ctx:any={messages:[{role:"system",content:"fixture",timestamp:0,toolsAdded:[{name:"probe",description:"fixture",parameters:{type:"object",properties:{value:{type:"string"}},required:["value"]}}]},{role:"user",content:"use probe",timestamp:1}]};

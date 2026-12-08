@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { completeCommandArguments, type CompletionItem } from "../command-completions.ts";
 
-const rotation = ["anthropic", "anthropic-account-2", "pi-sub-anthropic"];
+const rotation = ["anthropic", "anthropic-2", "pi-sub-anthropic"];
 const complete = (prefix: string) => completeCommandArguments(prefix, {
 	rotation, invalidated: ["dead-account"], excluded: ["excluded-account", "anthropic/hidden-model"],
 	cooldownProviders: ["anthropic", "claude-code"],
@@ -25,8 +25,8 @@ test("a partial subcommand narrows the list", () => {
 });
 
 test("switch offers the accounts in the rotation", () => {
-	assert.deepEqual(values(complete("switch ")), ["switch anthropic", "switch anthropic-account-2", "switch pi-sub-anthropic"]);
-	assert.deepEqual(values(complete("switch anthropic-")), ["switch anthropic-account-2"]);
+	assert.deepEqual(values(complete("switch ")), ["switch anthropic", "switch anthropic-2", "switch pi-sub-anthropic"]);
+	assert.deepEqual(values(complete("switch anthropic-")), ["switch anthropic-2"]);
 	assert.equal(complete("switch anthropic")?.[0]?.label, "anthropic");
 });
 
@@ -34,7 +34,7 @@ test("recovery completions offer excluded and invalidated targets absent from ro
 	assert.deepEqual(values(complete("exclude pi")), ["exclude pi-sub-anthropic"]);
 	assert.deepEqual(values(complete("include ")), ["include excluded-account", "include anthropic/hidden-model"]);
 	assert.deepEqual(values(complete("revive ")), ["revive dead-account", "revive all"]);
-	assert.deepEqual(values(complete("remove anthropic")), ["remove anthropic", "remove anthropic-account-2"]);
+	assert.deepEqual(values(complete("remove anthropic")), ["remove anthropic", "remove anthropic-2"]);
 });
 
 test("limits and accounts offer refresh", () => {
@@ -45,12 +45,12 @@ test("limits and accounts offer refresh", () => {
 test("add and remove offer the account families", () => {
 	assert.deepEqual(values(complete("add ")), ["add anthropic", "add openai", "add codex", "add kimi", "add cursor", "add ollama", "add qwen"]);
 	assert.deepEqual(values(complete("remove k")), ["remove kimi"]);
-	assert.ok(values(complete("remove "))?.includes("remove anthropic-account-2"));
+	assert.ok(values(complete("remove "))?.includes("remove anthropic-2"));
 });
 
 test("reset completes provider IDs, including cooled providers outside rotation", () => {
 	assert.deepEqual(values(complete("reset claude")), ["reset claude-code"]);
-	assert.deepEqual(values(complete("reset anthropic")), ["reset anthropic", "reset anthropic-account-2"]);
+	assert.deepEqual(values(complete("reset anthropic")), ["reset anthropic", "reset anthropic-2"]);
 });
 
 test("priority offers reset and none", () => {
@@ -80,11 +80,11 @@ test("native Pi completion replaces the entire subcommand tail", async () => {
 	const { CombinedAutocompleteProvider } = await import(pathToFileURL(hostRequire.resolve("@earendil-works/pi-tui")).href);
 	for (const name of ["multi-account", "provider-failover", "failover"]) {
 		const provider = new CombinedAutocompleteProvider([{ name, description: "Accounts", getArgumentCompletions: complete }], process.cwd());
-		const line = `/${name} switch anthropic-a`;
+		const line = `/${name} switch anthropic-`;
 		const suggestions = await provider.getSuggestions([line], 0, line.length, { signal: new AbortController().signal });
 		assert.ok(suggestions);
 		const applied = provider.applyCompletion([line], 0, line.length, suggestions.items[0], suggestions.prefix);
-		assert.deepEqual(applied.lines, [`/${name} switch anthropic-account-2`]);
+		assert.deepEqual(applied.lines, [`/${name} switch anthropic-2`]);
 	}
 });
 

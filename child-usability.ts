@@ -10,7 +10,7 @@
  * intentionally differ from whichever rotation slot is active in this session. Brokered and
  * subagent children pass an explicit provider/model and do not use this fallback.
  *
- * A child launched that way does not load this extension, so a slot named `openai-codex-account-4`
+ * A child launched that way does not load this extension, so a slot named `openai-codex-4`
  * exists for it only if we published it into Pi's own `models.json`. Publishing the *name*,
  * however, is not the same as publishing a usable route, and the difference is invisible until
  * something fails far away from here.
@@ -20,8 +20,8 @@
  * In an isolated agent directory containing one `models.json` provider entry mirroring the
  * built-in Codex definition plus the matching **OAuth** credential under the same key:
  *
- *     pi -p --no-extensions --no-session --model openai-codex-account-4/gpt-5.6-sol …
- *     → exit 1: "No API key found for openai-codex-account-4."
+ *     pi -p --no-extensions --no-session --model openai-codex-4/gpt-5.6-sol …
+ *     → exit 1: "No API key found for openai-codex-4."
  *
  * The same child, pointed at the **built-in** `openai-codex` provider with its OAuth credential,
  * got past authentication (it reached the network instead of refusing).
@@ -69,7 +69,7 @@
 export type SlotCredentialKind = "oauth" | "api_key" | "none";
 
 export interface SlotChildFacts {
-  /** Rotation slot id, e.g. `openai-codex-account-4` or a base provider name. */
+  /** Rotation slot id, e.g. `openai-codex-4` or a base provider name. */
   slotId: string;
   /** Credential kind held for this exact slot id. */
   credential: SlotCredentialKind;
@@ -99,7 +99,7 @@ function vendorRefusesBareChild(
 ): boolean {
   // Numbered alias slots never get this far: Pi does not consult their OAuth blob at all.
   // The 400 is specific to a built-in Anthropic provider, which does resolve the credential.
-  return builtin && credential === "oauth" && /^anthropic(?:-account-\d+)?$/.test(slotId);
+  return builtin && credential === "oauth" && /^anthropic(?:(?:-account)?-\d+)?$/.test(slotId);
 }
 
 /** Loopback-only, so a published route can never send a child off this machine. */

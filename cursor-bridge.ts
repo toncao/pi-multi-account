@@ -21,7 +21,7 @@ export const CURSOR_BASE = "cursor";
 export const CURSOR_PROXY_PLACEHOLDER_KEY = "cursor-proxy";
 
 export function isCursorProviderId(id: string): boolean {
-	return id === CURSOR_BASE || /^cursor-account-\d+$/.test(id);
+	return id === CURSOR_BASE || /^cursor(?:-account)?-\d+$/.test(id);
 }
 
 /**

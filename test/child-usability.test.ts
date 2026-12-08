@@ -5,8 +5,8 @@
  * `models.json` provider entry that mirrors the built-in Codex definition, plus the matching
  * **OAuth** credential under the same key:
  *
- *     pi -p --no-extensions --no-session --model openai-codex-account-4/gpt-5.6-sol …
- *     → exit 1: "No API key found for openai-codex-account-4."
+ *     pi -p --no-extensions --no-session --model openai-codex-4/gpt-5.6-sol …
+ *     → exit 1: "No API key found for openai-codex-4."
  *
  * The same child pointed at the **built-in** `openai-codex` provider got past authentication.
  * Pi honours an OAuth credential only for a provider definition that declares the flow, and a
@@ -25,7 +25,7 @@ import {
 } from "../child-usability.ts";
 
 const facts = (over: Partial<SlotChildFacts> = {}): SlotChildFacts => ({
-  slotId: "openai-codex-account-4",
+  slotId: "openai-codex-4",
   credential: "oauth",
   builtin: false,
   ...over,
@@ -129,7 +129,7 @@ test("a published placeholder does not rescue an OAuth blob: Pi never consults i
   const verdict = classifyChildUsability(
     facts({
       publishedApiKey: "pi-multi-account-proxy",
-      publishedBaseUrl: "http://127.0.0.1:41977/openai-codex-account-4",
+      publishedBaseUrl: "http://127.0.0.1:41977/openai-codex-4",
     }),
   );
   assert.equal(verdict.usable, false);
@@ -179,7 +179,7 @@ test("no credential at all is reported as such, not as an auth-flow problem", ()
 // ---------------------------------------------------------------------------
 
 test("an unusable saved global default warns only about bare unpinned children", () => {
-  const warning = defaultRouteWarning("openai-codex-account-4", () =>
+  const warning = defaultRouteWarning("openai-codex-4", () =>
     classifyChildUsability(facts()),
   );
   assert.ok(warning, "an unusable saved default must produce a warning");
@@ -208,13 +208,13 @@ test("no saved default, or an unknown one, is silence rather than a guess", () =
 test("the report puts unusable slots first and is otherwise stable", () => {
   const verdicts: ChildUsability[] = [
     classifyChildUsability(facts({ slotId: "zai", credential: "api_key" })),
-    classifyChildUsability(facts({ slotId: "openai-codex-account-4" })),
+    classifyChildUsability(facts({ slotId: "openai-codex-4" })),
     classifyChildUsability(facts({ slotId: "anthropic", builtin: true })),
-    classifyChildUsability(facts({ slotId: "kimi-coding-account-2" })),
+    classifyChildUsability(facts({ slotId: "kimi-coding-2" })),
   ];
   const lines = describeChildUsability(verdicts);
   // Problems first, so the thing needing attention is not buried under healthy rows.
-  assert.match(lines[0], /anthropic|kimi-coding-account-2|openai-codex-account-4/);
+  assert.match(lines[0], /anthropic|kimi-coding-2|openai-codex-4/);
   assert.match(lines[0], /NOT usable/);
   assert.match(lines[1], /NOT usable/);
   assert.equal(lines.filter((l) => /NOT usable/.test(l)).length, 3);

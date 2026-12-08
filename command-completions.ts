@@ -43,7 +43,7 @@ const SUBCOMMANDS: readonly Subcommand[] = [
 	{ name: "accounts", description: "List every account with plan, quota and routing status", takesArgument: true, choices: refresh },
 	{ name: "best", description: "Switch to an account that can work right now" },
 	{ name: "next", description: "Step to the next fallback account" },
-	{ name: "switch", description: "Switch to a specific account, e.g. anthropic-account-2", takesArgument: true, choices: accounts },
+	{ name: "switch", description: "Switch to a specific account, e.g. anthropic-2", takesArgument: true, choices: accounts },
 	{
 		name: "priority",
 		description: "Show or set the failover order between providers",

@@ -14,7 +14,7 @@ delete process.env.PI_MULTI_ACCOUNT_INDEPENDENT_ROOTS;
 const { default: multiAccount } = await import("../index.ts");
 after(() => rmSync(dir, { recursive: true, force: true }));
 
-const provider = "openai-codex-account-2";
+const provider = "openai-codex-2";
 const catalogId = "gpt-5.6-catalog-fixture";
 const sentinel = "synthetic-loopback-placeholder";
 const expired = {

@@ -13,7 +13,7 @@ process.env.PI_NO_LOCAL_LLM = "1";
 const { createAgentSession, DefaultResourceLoader, SessionManager, SettingsManager } = await import("@earendil-works/pi-coding-agent");
 const { createAssistantMessageEventStream } = await import("@earendil-works/pi-ai");
 const { default: multiAccount } = await import("../index.ts");
-const providers = ["openai-codex-account-2", "openai-codex-account-4"];
+const providers = ["openai-codex-2", "openai-codex-4"];
 const models = providers.map(provider => ({ provider, id: "gpt-6.1-sol", name: provider,
 	api: "openai-codex-responses" as const, baseUrl: "http://127.0.0.1:1", reasoning: false,
 	input: ["text" as const], contextWindow: 200_000, maxTokens: 4096,
@@ -21,7 +21,7 @@ const models = providers.map(provider => ({ provider, id: "gpt-6.1-sol", name: p
 
 for (const quota of [false, true]) test(`native Pi recovers an ${quota ? "exhausted quota" : "expired access token plus WebSocket diagnostic"} to the same model on a sibling and reads once`, async () => {
 	writeFileSync(join(dir, "auth.json"), JSON.stringify(Object.fromEntries(providers.map((provider, i) => [provider,
-		{ type: "oauth", access: `synthetic-${i}`, refresh: `synthetic-refresh-${i}`, accountId: `owned-account-${i}`, expires: 4102444800000 }]))));
+		{ type: "oauth", access: `synthetic-${i}`, refresh: `synthetic-refresh-${i}`, accountId: `owned-${i}`, expires: 4102444800000 }]))));
 	writeFileSync(join(dir, "provider-failover.json"), JSON.stringify({ childProxy: false, autoDiscoverModels: false,
 		showUsage: false, autoContinue: true, onlyActive: false, followLastSuccessfulModel: false,
 		includeOtherProviders: false, fallbacks: providers, preferredModels: { "openai-codex": ["gpt-6.1-sol"] },

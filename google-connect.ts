@@ -2,7 +2,7 @@ import type { OAuthCredential, Provider } from '@earendil-works/pi-ai';
 import type { ExtensionAPI, ExtensionCommandContext } from '@earendil-works/pi-coding-agent';
 import { mutateProxyAuthAsync } from './auth-file-transaction.ts';
 
-const googleSlot = (id: string) => /^google-antigravity(?:-account-[1-9]\d*)?$/.test(id);
+const googleSlot = (id: string) => /^google-antigravity(?:(?:-account)?-[1-9]\d*)?$/.test(id);
 
 /** New connections only: never replace a login/refresh won by another process. */
 export async function persistGoogleConnection(authPath: string, sidecarPath: string, provider: string, credential: OAuthCredential, signal: AbortSignal): Promise<void> {

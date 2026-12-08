@@ -75,16 +75,16 @@ test('normal browser commands do not use a shell, automation flags or a new prof
 test('duplicate account in shadow storage cannot create another slot; unrelated credentials survive',async()=>{
  const f=fixture();try{
   const other={'other-provider':{type:'api_key',key:'fixture-key'}};
-  writeFileSync(f.authPath,JSON.stringify(other));writeFileSync(f.sidecarPath,JSON.stringify({'google-antigravity-account-2':credential}));
+  writeFileSync(f.authPath,JSON.stringify(other));writeFileSync(f.sidecarPath,JSON.stringify({'google-antigravity-2':credential}));
   await assert.rejects(persistGoogleConnection(f.authPath,f.sidecarPath,'google-antigravity',credential as any,new AbortController().signal),/already connected/);
   assert.deepEqual(JSON.parse(readFileSync(f.authPath,'utf8')),other);
-  assert.deepEqual(JSON.parse(readFileSync(f.sidecarPath,'utf8')),{'google-antigravity-account-2':credential});
+  assert.deepEqual(JSON.parse(readFileSync(f.sidecarPath,'utf8')),{'google-antigravity-2':credential});
  }finally{f.cleanup();}
 });
 
 test('concurrent same-account connections have exactly one persisted winner',async()=>{
  const f=fixture();try{
-  const outcomes=await Promise.allSettled(['google-antigravity','google-antigravity-account-2'].map(id=>persistGoogleConnection(f.authPath,f.sidecarPath,id,credential as any,new AbortController().signal)));
+  const outcomes=await Promise.allSettled(['google-antigravity','google-antigravity-2'].map(id=>persistGoogleConnection(f.authPath,f.sidecarPath,id,credential as any,new AbortController().signal)));
   assert.equal(outcomes.filter(x=>x.status==='fulfilled').length,1);
   assert.equal(Object.keys(JSON.parse(readFileSync(f.authPath,'utf8'))).length,1);
  }finally{f.cleanup();}

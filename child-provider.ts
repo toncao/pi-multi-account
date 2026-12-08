@@ -18,7 +18,7 @@ export function selectedChildCodexAlias(argv: readonly string[]): string | undef
 		if (arg === "--model" && argv[i + 1]) selected = argv[++i];
 		else if (arg.startsWith("--model=")) selected = arg.slice("--model=".length);
 	}
-	const match = selected?.match(/^(openai-codex-account-[1-9]\d*)\/(.+)$/);
+	const match = selected?.match(/^(openai-codex(?:-account)?-[1-9]\d*)\/(.+)$/);
 	return match?.[1];
 }
 
@@ -33,7 +33,7 @@ function ownLoopbackRoute(baseUrl: string, id: string): boolean {
 }
 
 export function childCodexProvider(native: Provider, id: string, assertEffectiveConfiguration: () => void): Provider {
-	if (native.id !== "openai-codex" || !native.auth.oauth || !/^openai-codex-account-[1-9]\d*$/.test(id)) {
+	if (native.id !== "openai-codex" || !native.auth.oauth || !/^openai-codex(?:-account)?-[1-9]\d*$/.test(id)) {
 		throw new Error("This child adapter needs the running host's native Codex OAuth provider and one explicit numbered alias");
 	}
 	const models = native.getModels().map(model => ({ ...model, provider: id }));

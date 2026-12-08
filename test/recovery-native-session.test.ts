@@ -23,7 +23,7 @@ const supported = typeof (SessionManager.inMemory(dir) as any).buildSessionProje
 const usage = { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } };
 
 for (const mode of ["success", "base_provider", "delayed_quota", "preflight", "reasoning_budget", "invalid_summary", "late_edit", "late_abort", "late_input", "coverage_replaced"] as const) test(`native automatic smaller-window recovery: ${mode}`, { skip: !supported }, async () => {
-	const providers = ["openai-codex-account-2", mode === "base_provider" ? "openai-codex" : "openai-codex-account-4"];
+	const providers = ["openai-codex-2", mode === "base_provider" ? "openai-codex" : "openai-codex-4"];
 	const models = fixtureModels(providers);
 	if (mode === "reasoning_budget") models[1].maxTokens = 32768;
 	const failPreparation = mode === "invalid_summary", expectFailure = !["success", "base_provider", "delayed_quota", "preflight", "reasoning_budget"].includes(mode);

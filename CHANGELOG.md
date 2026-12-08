@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
+### Fork
+
+- Added `includeKimi` (default `true`) so installations that do not use Kimi Coding can stop discovery and the credential-less spare `/login` slot.
+- **Rotation slots are named `anthropic-2`, `openai-codex-2`, … — the `-account-` infix is gone.** The slot id is not an internal detail: it is the name `/login` offers, `/model` lists, `switch` accepts, and every failover notice and quota footer prints. `anthropic-account-2` next to `anthropic-3` is one numbering scheme in two spellings, and there is no way to tell from the list which is which. Every matcher already accepted both spellings, which kept an old install *working* but left it *showing* the old name for ever — including installs that had logged in since the rename, which then displayed both. On-disk state is now migrated once, in place, at session start: `auth.json` and its OAuth sidecar under Pi's own cross-process auth lock (sidecar written first, so the only recoverable OAuth copy is never the file left mid-rename), plus `models.json` provider keys, `provider-failover-state.json` and `provider-failover.json` — keys, bare ids, and the provider half of every `provider/model` reference. Only ids that classify as a managed family are touched, so a user's own `my-account-2` provider is left alone; a rename that would collide with an existing canonical key is skipped per file, so a half-migrated install can never have one slot's credential overwrite another's; every write is atomic and every failure is non-fatal, because the matchers still accept the legacy spelling and a skipped migration costs nothing but cosmetics. Re-running finds nothing and writes nothing.
+
 ### Changed
 
 - A rate or quota refusal from an unmanaged provider without quota telemetry (for example `claude-code`) no longer writes a six-hour provider cooldown to disk. The current task fails over and does not return to that provider. The refusal sets a fixed, session-only deadline from the moment it arrived: the full `Retry-After` the provider sent (even if it is longer than six hours), or `transientCooldownMs` (1 min) without one. A new prompt neither shortens nor restarts that deadline; after it, the next user message tries the original model again. The extension does not decide anything from the wording of the error. Authentication failures keep their existing cooldowns.
@@ -225,10 +230,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Cancelled and stale Cursor Runs no longer leak HTTP/2 bridge processes.** Closing the bridge's stdin did not guarantee that Cursor closed the response side, so dead `h2-bridge.mjs` children could survive stalls, compaction, and session switches indefinitely. Destructive cleanup now terminates the subprocess after closing the pipe.
 - **A healthy Cursor account no longer runs Pi's native compaction.** Native compact uses the session model; on Cursor that is another silent Grok Run behind "Compacting context…". The summary is generated on a non-Cursor live account, or cancelled if none exists.
 - **`/multi-account status` now hashes vendored `cursor/*.ts`.** Changing the Cursor proxy used to keep the same source fingerprint, so a running Pi could look up to date after a restart was required.
-
-## [Unreleased]
-
-- Added `includeKimi` (default `true`) so installations that do not use Kimi Coding can stop discovery and prevent the credential-less spare login slot from being regenerated in `models.json`.
 
 ## [1.21.3] — 2026-09-05
 

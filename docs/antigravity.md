@@ -10,7 +10,7 @@ On Pi 1.1+, install/update `pi-multi-account`, reload Pi, run `/login` and selec
 
 The flow validates OAuth state/PKCE, resolves a stable Google account identity, obtains an Antigravity project, and fetches the account's actual available-model catalog. First-use setup has separate consent. It never invents a project, repeats an uncertain onboarding POST or substitutes Gemini CLI/API-key credentials. Pending onboarding is polled only if Google supplies a validated operation name. If not, it stops with an explicit pending-state error rather than guessing or retrying the mutation.
 
-Credentials and a whitelisted model/quota snapshot are persisted by native Pi credential storage, not by this extension writing auth.json. Numbered aliases use `google-antigravity-account-N`; duplicate Google account IDs are rejected. Do not import tokens from the official application.
+Credentials and a whitelisted model/quota snapshot are persisted by native Pi credential storage, not by this extension writing auth.json. Numbered aliases use `google-antigravity-N`; duplicate Google account IDs are rejected. Do not import tokens from the official application.
 
 ## Models and quotas
 

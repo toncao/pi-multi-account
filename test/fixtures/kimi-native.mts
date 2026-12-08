@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import * as sdk from '@earendil-works/pi-coding-agent';
 const cwd=process.cwd(),agentDir=process.env.PI_CODING_AGENT_DIR!;
 mkdirSync(agentDir,{recursive:false,mode:0o700});
-const base='kimi-coding',alias='kimi-coding-account-2',id='k3.1-pro';
+const base='kimi-coding',alias='kimi-coding-2',id='k3.1-pro';
 const path=(n:string)=>join(agentDir,n);
 writeFileSync(path('auth.json'),JSON.stringify({[base]:{type:'api_key',key:'fixture-base'},[alias]:{type:'api_key',key:'fixture-alias'}}));
 writeFileSync(path('provider-failover.json'),JSON.stringify({enabled:true,autoContinue:false,contextGuard:false,onlyActiveModels:false,childProxy:false,showUsage:false,autoDiscoverModels:false,antigravitySubscription:false,includeCursor:false}));

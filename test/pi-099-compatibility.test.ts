@@ -60,7 +60,7 @@ test("OAuth uses Pi's host-bound pi-ai when the extension has no private SDK cop
 				refresh: "fake-base-refresh",
 				accountId: "fake-base-account",
 			},
-			"openai-codex-account-2": {
+			"openai-codex-2": {
 				type: "oauth",
 				access: "fake-slot-access",
 				refresh: "fake-slot-refresh",
@@ -98,7 +98,7 @@ test("OAuth uses Pi's host-bound pi-ai when the extension has no private SDK cop
 		const loaded = loader.getExtensions();
 		assert.deepEqual(loaded.errors, []);
 		const slot = loaded.runtime.pendingProviderRegistrations.find(
-			(registration) => registration.name === "openai-codex-account-2",
+			(registration) => registration.name === "openai-codex-2",
 		);
 		assert.ok(slot, "the fake numbered Codex account must register");
 		assert.equal(

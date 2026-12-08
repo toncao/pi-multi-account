@@ -1,14 +1,14 @@
 # Native OpenAI ChatGPT accounts (issue #92)
 
-Status: **implemented in the unreleased 1.25.0 source**. The running Pi host must expose the new native OAuth contract; it is present in the tested **0.99.2, 1.0.0 and 1.1.0** host releases. The older **0.85.1, 0.86.1 and 0.87.1** hosts remain loadable but do not offer functional `openai-account-N` login. This feature neither upgrades Pi nor migrates legacy Codex credentials.
+Status: **implemented in the unreleased 1.25.0 source**. The running Pi host must expose the new native OAuth contract; it is present in the tested **0.99.2, 1.0.0 and 1.1.0** host releases. The older **0.85.1, 0.86.1 and 0.87.1** hosts remain loadable but do not offer functional `openai-N` login. This feature neither upgrades Pi nor migrates legacy Codex credentials.
 
 ## Two separate integrations
 
 | Provider | Authentication | Native API / destination |
 | --- | --- | --- |
 | `openai` | New Sign in with ChatGPT **or separately metered API keys** | `openai-responses`, `https://api.openai.com/v1` |
-| `openai-account-N` | New ChatGPT subscription only | Same native Responses contract, optionally through its parent-owned loopback route |
-| `openai-codex`, `openai-codex-account-N` | Legacy ChatGPT Plus/Pro | `openai-codex-responses`, `https://chatgpt.com/backend-api` |
+| `openai-N` | New ChatGPT subscription only | Same native Responses contract, optionally through its parent-owned loopback route |
+| `openai-codex`, `openai-codex-N` | Legacy ChatGPT Plus/Pro | `openai-codex-responses`, `https://chatgpt.com/backend-api` |
 
 The implementation clones the host's public native Provider, rather than adapting its login to legacy OAuth callbacks. Native `AuthInteraction`, `LoginOptions`, the host-owned stable installation UUID, cancellation and stream implementations are preserved. The issued `clientId` and `scopes`, including `chatgpt.tokens.use.direct`, survive login, refresh and private proxy recovery. They are not invented from a legacy token.
 
@@ -22,9 +22,9 @@ On a supporting host:
 /multi-account add openai
 /login
 Sign in with an account / Sign in with ChatGPT
-OpenAI (ChatGPT subscription · openai-account-2)
+OpenAI (ChatGPT subscription · openai-2)
 /multi-account rediscover
-/multi-account switch openai-account-2/gpt-6.1-sol
+/multi-account switch openai-2/gpt-6.1-sol
 ```
 
 Use the model IDs actually offered by your host. `/multi-account add codex` still selects the **legacy** family; `openai` is no longer shorthand for Codex. Login picker wording varies between host releases. New aliases reject API-key login; use base `openai` for intentionally metered access.

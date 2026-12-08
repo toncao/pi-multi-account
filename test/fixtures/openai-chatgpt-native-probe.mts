@@ -20,10 +20,10 @@ const authPath = join(agentDir, "auth.json");
 const modelsPath = join(agentDir, "models.json");
 const grant = { type: "oauth", access: "synthetic-direct-access", refresh: "synthetic-direct-refresh", expires: 4102444800000, clientId: "issued-canary-client", scopes: ["openid", "resource.invoke", "chatgpt.tokens.use.direct"] };
 const legacy = { type: "oauth", access: "legacy-codex-access", refresh: "legacy-codex-refresh", expires: 4102444800000, accountId: "legacy-workspace" };
-const originalAuth = { "openai-account-2": grant, "openai-codex": legacy, openai: { type: "api_key", key: "FORBIDDEN_STORED_PAID_KEY" } };
+const originalAuth = { "openai-2": grant, "openai-codex": legacy, openai: { type: "api_key", key: "FORBIDDEN_STORED_PAID_KEY" } };
 writeFileSync(authPath, JSON.stringify(originalAuth));
 writeFileSync(join(agentDir, "provider-failover.json"), JSON.stringify({ showUsage: false, autoDiscoverModels: false, autoContinue: false, includeOtherProviders: false, childProxy: true, showStatus: false }));
-writeFileSync(modelsPath, JSON.stringify({ providers: { openai: { modelOverrides: { "gpt-6.1-sol": { samplingParams: { temperature: 0.2 } } } }, "openai-account-2": { modelOverrides: { "gpt-6.1-sol": { maxTokens: 4096 } } } } }));
+writeFileSync(modelsPath, JSON.stringify({ providers: { openai: { modelOverrides: { "gpt-6.1-sol": { samplingParams: { temperature: 0.2 } } } }, "openai-2": { modelOverrides: { "gpt-6.1-sol": { maxTokens: 4096 } } } } }));
 writeFileSync(join(cwd, "read-marker.txt"), "DIRECT_TOOL_RESULT_MARKER\n");
 const image = join(cwd, "pixel.png");
 function pngChunk(type: string, bytes: Buffer): Buffer {
@@ -103,14 +103,14 @@ try {
   const errors: any[] = [];
   await session.bindExtensions({ mode: "rpc", onError: (error: any) => { errors.push(error); } });
   assert.equal(errors.length, 0);
-  const model = runtime.getModel("openai-account-2", "gpt-6.1-sol"); assert.ok(model);
-  assert.equal(model.api, "openai-responses"); assert.equal(model.baseUrl, `http://127.0.0.1:${port}/openai-account-2/v1`);
-  assert.equal(runtime.getProvider("openai-account-2").auth.oauth.isSubscription, true);
+  const model = runtime.getModel("openai-2", "gpt-6.1-sol"); assert.ok(model);
+  assert.equal(model.api, "openai-responses"); assert.equal(model.baseUrl, `http://127.0.0.1:${port}/openai-2/v1`);
+  assert.equal(runtime.getProvider("openai-2").auth.oauth.isSubscription, true);
   assert.ok(model.input.includes("image"));
   assert.ok(model.thinkingLevelMap);
-  assert.deepEqual(JSON.parse(readFileSync(authPath, "utf8"))["openai-account-2"], { type: "api_key", key: "pi-multi-account-proxy" });
+  assert.deepEqual(JSON.parse(readFileSync(authPath, "utf8"))["openai-2"], { type: "api_key", key: "pi-multi-account-proxy" });
   assert.deepEqual(JSON.parse(readFileSync(authPath, "utf8")).openai, originalAuth.openai);
-  const published = JSON.parse(readFileSync(modelsPath, "utf8")).providers["openai-account-2"];
+  const published = JSON.parse(readFileSync(modelsPath, "utf8")).providers["openai-2"];
   assert.equal(published.api, "openai-responses"); assert.equal(published.apiKey, "pi-multi-account-proxy");
   assert.equal(published.modelOverrides["gpt-6.1-sol"].maxTokens, 4096);
   assert.ok(published.models.every((model: any) => model.api === "openai-responses"));
@@ -122,7 +122,7 @@ try {
   }
   const wire = JSON.stringify(published); assert.ok(!wire.includes(grant.access)); assert.ok(!wire.includes(grant.refresh)); assert.ok(!wire.includes(grant.clientId));
   assert.equal((await runtime.getAuth(model)).auth.apiKey, "pi-multi-account-proxy");
-  await assert.rejects(runtime.login("openai-account-2", "api_key", { signal: AbortSignal.timeout(1000), prompt: async () => { throw new Error("must not ask for paid key"); }, notify() {} }), /subscription-only/);
+  await assert.rejects(runtime.login("openai-2", "api_key", { signal: AbortSignal.timeout(1000), prompt: async () => { throw new Error("must not ask for paid key"); }, notify() {} }), /subscription-only/);
 
   const siblingRuntime = await sdk.ModelRuntime.create({ authPath, modelsPath, refreshOnCreate: false });
   const siblingLoader = new sdk.DefaultResourceLoader({ cwd, agentDir, settingsManager, noExtensions: true, noSkills: true, noPromptTemplates: true, additionalExtensionPaths: [entry] });
@@ -131,13 +131,13 @@ try {
   await sibling.bindExtensions({ mode: "rpc", onError: (error: any) => { errors.push(error); } }); assert.equal(errors.length, 0);
   await session.extensionRunner.emit({ type: "session_shutdown", reason: "shutdown" });
   session.dispose(); session = undefined;
-  assert.deepEqual(JSON.parse(readFileSync(authPath, "utf8"))["openai-account-2"], { type: "api_key", key: "pi-multi-account-proxy" }, "closing one root cannot restore its surviving sibling's grant");
-  assert.equal(JSON.parse(readFileSync(modelsPath, "utf8")).providers["openai-account-2"].baseUrl, published.baseUrl);
-  assert.equal((await siblingRuntime.getAuth(siblingRuntime.getModel("openai-account-2", "gpt-6.1-sol"))).auth.apiKey, "pi-multi-account-proxy");
+  assert.deepEqual(JSON.parse(readFileSync(authPath, "utf8"))["openai-2"], { type: "api_key", key: "pi-multi-account-proxy" }, "closing one root cannot restore its surviving sibling's grant");
+  assert.equal(JSON.parse(readFileSync(modelsPath, "utf8")).providers["openai-2"].baseUrl, published.baseUrl);
+  assert.equal((await siblingRuntime.getAuth(siblingRuntime.getModel("openai-2", "gpt-6.1-sol"))).auth.apiKey, "pi-multi-account-proxy");
 
   const guard = fileURLToPath(new URL("./openai-child-offline-guard.mjs", import.meta.url));
   const target = process.env.PI_MULTI_ACCOUNT_CHILD_CLI ?? join(dirname(fileURLToPath(import.meta.resolve("@earendil-works/pi-coding-agent"))), "cli.js");
-  const args = [target, "--no-extensions", "--no-skills", "--no-prompt-templates", "--no-session", "--model", "openai-account-2/gpt-6.1-sol", "--thinking", "high", "--tools", "read", "--mode", "json", "--print", `@${image}`, "DIRECT_CANARY_REQUEST"];
+  const args = [target, "--no-extensions", "--no-skills", "--no-prompt-templates", "--no-session", "--model", "openai-2/gpt-6.1-sol", "--thinking", "high", "--tools", "read", "--mode", "json", "--print", `@${image}`, "DIRECT_CANARY_REQUEST"];
   const env = { ...process.env, PI_CODING_AGENT_DIR: agentDir, NODE_OPTIONS: `--import=${guard}` };
   child = spawn(process.execPath, args, { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
   const result = await settled(child); child = undefined;
@@ -173,8 +173,8 @@ try {
   await sibling.extensionRunner.emit({ type: "session_shutdown", reason: "shutdown" });
   sibling.dispose(); sibling = undefined;
   assert.deepEqual(JSON.parse(readFileSync(authPath, "utf8")), originalAuth, "exact issued grant and legacy credentials restored");
-  assert.deepEqual(JSON.parse(readFileSync(modelsPath, "utf8")).providers["openai-account-2"], { modelOverrides: { "gpt-6.1-sol": { maxTokens: 4096 } } });
-  await assert.rejects(offlineFetch(`http://127.0.0.1:${port}/openai-account-2/v1/responses`, { method: "POST" }));
+  assert.deepEqual(JSON.parse(readFileSync(modelsPath, "utf8")).providers["openai-2"], { modelOverrides: { "gpt-6.1-sol": { maxTokens: 4096 } } });
+  await assert.rejects(offlineFetch(`http://127.0.0.1:${port}/openai-2/v1/responses`, { method: "POST" }));
   console.log(JSON.stringify({ accepted: true, host: sdk.VERSION, childCli: target, nativeProvider: true, childExtensionFree: true, responses: requests.length, tools: tools.length, image: true, toolReplay: true, cancellationClosedOriginal: aborted, paidFallback: false, joinedRoots: true, restored: true }));
 } finally {
   if (child && child.exitCode === null && child.signalCode === null) {

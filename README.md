@@ -7,7 +7,7 @@ When the account you are using hits a quota or rate limit, `pi-multi-account` tr
 ## What it does
 
 - **Auto-discovers** every authenticated account from `~/.pi/agent/auth.json` (Anthropic Claude Pro/Max, native OpenAI ChatGPT OAuth, legacy Codex, Kimi For Coding, Cursor, Qwen/Alibaba, and Ollama) and builds the failover rotation dynamically — no manual config editing.
-- **Grows the rotation on login.** Run `/login`, choose the subscription/account option, then select a numbered slot such as `anthropic-account-3`, native `openai-account-2` or legacy `openai-codex-account-5`. The next discovery sweep adds it to the rotation automatically.
+- **Grows the rotation on login.** Run `/login`, choose the subscription/account option, then select a numbered slot such as `anthropic-3`, native `openai-2` or legacy `openai-codex-5`. The next discovery sweep adds it to the rotation automatically.
 - **Supports native Sign in with ChatGPT separately from Codex** on hosts exposing the new OAuth Provider contract (tested on Pi 0.99.2, 1.0.0 and 1.1.0). Issued client/scopes, native Responses models and image/tool behavior are retained. Subscription aliases never inherit ambient paid OpenAI keys; their quota remains unknown until a new-grant endpoint is verified.
 - **Pins a preferred model per account group.** `/multi-account pin provider/model` persists a routing preference across sibling accounts; `unpin` removes it and `pins` explains its current applicability. It never changes the current model, Pi's registry, cooldowns, startup defaults, or automatic quality-band rules.
 - **Auto-discovers new Codex models per account.** At session start (and on `reload` / `rediscover`) it reads OpenAI's authenticated model catalog, mirrors each account's actually available models onto its Pi alias, and follows OpenAI's server priority. A new flagship can therefore win immediately without an extension release or a hard-coded model id.
@@ -30,7 +30,7 @@ Restart Pi or run `/reload` after installation.
 
 Requires Node 22+ and Agent Pi / pi-ai **>=0.85.1, <0.88.0; >=0.99.0, <0.100.0; or >=1.0.0, <2.0.0**.
 CI covers Pi **0.85.1, 0.86.1, 0.87.1, 0.99.2, 1.0.0 and 1.1.0**; Pi 0.99+ requires Node >=22.19.0.
-The **unreleased 1.25.0 source** implements native `openai-account-N` ChatGPT OAuth (#92) when the running host exposes that contract; Pi **0.99.2, 1.0.0 and 1.1.0** expose it. Hosts **0.85.1, 0.86.1 and 0.87.1** remain loadable but do not advertise the new login. Legacy `openai-codex` is separate and unchanged. See [native ChatGPT setup and billing boundaries](docs/openai-chatgpt-accounts.md); source implementation does not mean npm publication, host upgrade or current-process adoption.
+The **unreleased 1.25.0 source** implements native `openai-N` ChatGPT OAuth (#92) when the running host exposes that contract; Pi **0.99.2, 1.0.0 and 1.1.0** expose it. Hosts **0.85.1, 0.86.1 and 0.87.1** remain loadable but do not advertise the new login. Legacy `openai-codex` is separate and unchanged. See [native ChatGPT setup and billing boundaries](docs/openai-chatgpt-accounts.md); source implementation does not mean npm publication, host upgrade or current-process adoption.
 Both Pi SDK packages are peers supplied by the running host. OAuth, catalogs and transports
 use public host-bound imports; do not install a private runtime pi-ai copy alongside this extension.
 Standalone SDK callers must supply matching Pi SDK versions. Pi 0.99+ support retains numbered
@@ -65,7 +65,7 @@ Add accounts by opening the login picker:
 ```text
 /login
 Use a subscription
-ChatGPT Plus/Pro (Codex openai-codex-account-2)
+ChatGPT Plus/Pro (Codex openai-codex-2)
 /multi-account rediscover
 ```
 
@@ -90,8 +90,8 @@ Example status output:
 pi-multi-account: enabled · auto-discover ON
 Current: anthropic/claude-opus-4-8
 Current limits: Claude | 5h 0% left/2h14m | 7d 92% left/1d18h
-Rotation (3): anthropic → openai-codex → openai-codex-account-2
-Registered login slots: anthropic-account-2, openai-codex-account-2
+Rotation (3): anthropic → openai-codex → openai-codex-2
+Registered login slots: anthropic-2, openai-codex-2
 Cooldowns: none
 Invalidated (need re-login): none
 Pending auto-resume: none
@@ -127,7 +127,7 @@ All three names are aliases for the same command: `/multi-account`, `/provider-f
 
 ```text
 /multi-account exclude opencode-go
-/multi-account exclude kimi-coding-account-2
+/multi-account exclude kimi-coding-2
 /multi-account exclude opencode-go/glm-5.1
 /multi-account include opencode-go
 ```
@@ -141,7 +141,7 @@ The command applies immediately in this session and persists to `provider-failov
 ### Model pins
 
 ```text
-/multi-account pin openai-codex-account-2/gpt-5.4
+/multi-account pin openai-codex-2/gpt-5.4
 /multi-account pins
 /multi-account unpin openai-codex
 ```
@@ -184,7 +184,7 @@ A default config is created at `~/.pi/agent/provider-failover.json` on first run
 | `autoContinue` | `true` | Immediately continue after a successful account/model switch or same-route temporary retry. This does not control the all-accounts-limited wait. |
 | `resumeAfterAllAccountsRecover` | `true` | When a real quota/rate limit leaves every compatible account cooling, keep the interrupted task armed in the current live session and resume on the first account that becomes genuinely usable. Independent of `autoContinue`; set `false` to opt out. |
 | `autoDiscover` | `true` | Auto-discover accounts from `auth.json`. |
-| `excludedProviders` | `[]` | Exact provider/account IDs excluded from discovered and configured rotation, e.g. `["opencode-go", "kimi-coding-account-2"]`. Credentials and catalog entries are preserved. |
+| `excludedProviders` | `[]` | Exact provider/account IDs excluded from discovered and configured rotation, e.g. `["opencode-go", "kimi-coding-2"]`. Credentials and catalog entries are preserved. |
 | `excludedModels` | `[]` | Exact `provider/model-id` destinations excluded from rotation, e.g. `["opencode-go/glm-5.1"]`. No wildcard or family matching; manual model selection remains available. |
 | `autoDiscoverModels` | `true` | Fetch OpenAI's authenticated model catalog for every Codex account and register new models on that account's alias automatically. |
 | `includeQwen` | `true` | Include Qwen / Alibaba accounts. |
@@ -262,7 +262,7 @@ In one process, independent roots share one canonical loopback proxy and its chi
 
 Roots with `childProxy: false` still participate in the shared lifetime if another root publishes placeholders. Any public numbered alias they registered earlier is moved to loopback **before** the placeholder appears; they keep the canonical listener alive if the publisher exits first, and only the final root restores auth. With no other publishing root, disabling `childProxy` retains the usual direct route. Hosts should still keep one consistent setting across concurrent roots.
 
-For a **restricted Hermes child on native Pi1.x** that pins `openai-codex-account-N` but deliberately uses `--no-extensions`, `child-provider.ts` is an opt-in provider-only entry point. Add its absolute installed path to Hermes's existing `childExtensionPaths` (preserving any explicitly configured sources). It registers only the numbered Codex alias named by the child's explicit `--model`, reuses the running host's native OAuth and model metadata, and preserves a published parent loopback route. It does not load this extension's rotation/recovery controller, copy credentials, start a login, change defaults, or inherit ambient paid OpenAI keys. Missing credentials remain an error; placeholders are never allowed to reach a public endpoint. This is not a general adapter for other provider families or old Pi SDKs.
+For a **restricted Hermes child on native Pi1.x** that pins `openai-codex-N` but deliberately uses `--no-extensions`, `child-provider.ts` is an opt-in provider-only entry point. Add its absolute installed path to Hermes's existing `childExtensionPaths` (preserving any explicitly configured sources). It registers only the numbered Codex alias named by the child's explicit `--model`, reuses the running host's native OAuth and model metadata, and preserves a published parent loopback route. It does not load this extension's rotation/recovery controller, copy credentials, start a login, change defaults, or inherit ambient paid OpenAI keys. Missing credentials remain an error; placeholders are never allowed to reach a public endpoint. This is not a general adapter for other provider families or old Pi SDKs.
 
 [`pi-delegation-broker`](https://github.com/Sarrius/pi-delegation-broker) is an optional companion for splitting work among isolated child agents, with task budgets, reports and verification. Each extension works independently and depends on Agent Pi, not on the other extension. Together, Multi Account manages your interactive account rotation while the broker delegates through Pi's registered providers and models. Neither installs or initializes the other.
 

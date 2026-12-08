@@ -13,7 +13,7 @@ process.env.PI_NO_LOCAL_LLM = "1";
 const { createAgentSession, DefaultResourceLoader, SessionManager, SettingsManager } = await import("@earendil-works/pi-coding-agent");
 const { PROXY_PLACEHOLDER_JWT } = await import("../slot-proxy.ts");
 const adapterPath = fileURLToPath(new URL("../child-provider.ts", import.meta.url));
-const alias = "openai-codex-account-8";
+const alias = "openai-codex-8";
 const token = "owned." + Buffer.from(JSON.stringify({ "https://api.openai.com/auth": { chatgpt_account_id: "synthetic-child-only" } })).toString("base64url") + ".fixture";
 const effortMap = { off: null, minimal: "low", low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: "max" };
 

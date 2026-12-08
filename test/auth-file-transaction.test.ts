@@ -8,7 +8,7 @@ import { mutateProxyAuth } from "../auth-file-transaction.ts";
 import { applyRestoreAll, applyShadowAll, mergeParentAuth } from "../slot-proxy-auth.ts";
 
 const lockfile = createRequire(import.meta.url)("proper-lockfile");
-const slot = "openai-codex-account-2";
+const slot = "openai-codex-2";
 const token = { type: "oauth", access: "fixture-access", refresh: "fixture-refresh" };
 
 test("shadow and restore keep a recoverable token across each interrupted write", () => {

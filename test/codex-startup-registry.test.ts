@@ -20,7 +20,7 @@ const { createAgentSession, DefaultResourceLoader, SessionManager, SettingsManag
 const { default: multiAccount } = await import("../index.ts");
 
 test("fresh Codex startup authenticates its published placeholder through the host registry", async () => {
-  const provider = "openai-codex-account-2";
+  const provider = "openai-codex-2";
   writeFileSync(join(dir, "auth.json"), JSON.stringify({ [provider]: {
     type: "oauth", access: "synthetic-access", refresh: "synthetic-refresh", expires: 4102444800000,
   } }));

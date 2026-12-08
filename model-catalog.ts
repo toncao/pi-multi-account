@@ -257,7 +257,7 @@ export class OllamaCatalogFetchError extends Error {
 /**
  * Pull the live Ollama Cloud model catalog (`GET https://ollama.com/v1/models`).
  * Unlike Codex, Ollama Cloud publishes a single account-agnostic catalog keyed by an
- * API key, so one fetch covers the base provider and every cloned `ollama-account-N` slot.
+ * API key, so one fetch covers the base provider and every cloned `ollama-N` slot.
  * Returns the canonical model ids Ollama Cloud expects in chat requests (e.g. `kimi-k3`,
  * `glm-5.2`) — no `:cloud` suffix. The extension registers them verbatim; Ollama Cloud
  * accepts both the bare and the `:cloud`-suffixed form, so legacy configured ids keep working.

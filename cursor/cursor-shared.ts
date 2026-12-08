@@ -3,7 +3,7 @@
  *
  * The single-account extension (`index.ts`) keeps ONE module-level access token and
  * registers ONE provider called `cursor`. Rotation needs N providers — `cursor`,
- * `cursor-account-2`, ... — that share one local proxy while each authenticates as its
+ * `cursor-2`, ... — that share one local proxy while each authenticates as its
  * own Cursor subscription.
  *
  * The account is carried by the request itself: every slot's `getApiKey` returns THAT

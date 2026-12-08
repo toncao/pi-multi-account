@@ -14,7 +14,7 @@ const body = {
 
 test("GLM CN parses explicit credit windows without confusing MCP quota", () => {
   assert.equal(usageFamily("zai-coding-cn"), "zai-coding-cn");
-  assert.equal(usageFamily("zai-coding-cn-account-2"), "zai-coding-cn");
+  assert.equal(usageFamily("zai-coding-cn-2"), "zai-coding-cn");
   assert.equal(usageFamily("zai"), undefined, "global keys must not be sent to the CN endpoint");
   const result = parseZaiCodingCnUsageBody("zai-coding-cn", body, now, "safe-hash");
   assert.equal(result?.plan, "pro");

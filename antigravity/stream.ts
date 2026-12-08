@@ -42,7 +42,7 @@ export function createAntigravityStream(models: readonly Model<Api>[], options: 
  requireNativeTranscript();
  const api = ag.ID, baseUrl = ag.BASE;
  const id = options.id ?? api;
- if (!/^google-antigravity(?:-account-[1-9]\d*)?$/.test(id)) throw new Error("Invalid Antigravity slot");
+ if (!/^google-antigravity(?:(?:-account)?-[1-9]\d*)?$/.test(id)) throw new Error("Invalid Antigravity slot");
  const definitions: Model<Api>[] = models.map(model => ({ ...model, provider: id, api,
   baseUrl, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } }));
  const oauth = options.oauth;

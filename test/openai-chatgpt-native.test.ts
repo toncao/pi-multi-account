@@ -19,7 +19,7 @@ test("issue92: native host emits dynamic-client/device/scope authorization and p
     modify: async (id: string, callback: any) => { const next = await callback(credentials.get(id)); if (next) credentials.set(id, next); return credentials.get(id); },
     delete: async (id: string) => { credentials.delete(id); },
   }, authContext: { env: async () => "FORBIDDEN_PAID_KEY", fileExists: async () => false } });
-  models.setProvider(cloneOpenAIChatGPTProvider(native, "openai-account-2", "https://api.openai.com/v1", value => value));
+  models.setProvider(cloneOpenAIChatGPTProvider(native, "openai-2", "https://api.openai.com/v1", value => value));
   const original = globalThis.fetch;
   const issued = "issued-native-fixture-client", device = "60466780-5ce8-4391-8390-f8f8f566660b";
   let authorization: URL | undefined, exchanges = 0, promptSignal: AbortSignal | undefined;
@@ -33,7 +33,7 @@ test("issue92: native host emits dynamic-client/device/scope authorization and p
     return new Response(JSON.stringify({ access_token: "synthetic-direct", refresh_token: "synthetic-refresh", expires_in: 3600, id_token: "synthetic-id-presence-only", scope: "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct" }));
   }) as typeof fetch;
   try {
-    const credential = await models.login("openai-account-2", "oauth", {
+    const credential = await models.login("openai-2", "oauth", {
       signal: AbortSignal.timeout(5000),
       notify(event: any) { if (event.type === "auth_url") authorization = new URL(event.url); },
       async prompt(prompt: any) {
@@ -53,18 +53,18 @@ test("issue92: native host emits dynamic-client/device/scope authorization and p
     assert.equal(authorization!.searchParams.get("resource"), "https://api.openai.com/v1");
     assert.equal(authorization!.searchParams.get("code_challenge_method"), "S256");
     assert.equal(credential.clientId, issued); assert.ok(credential.scopes.includes("chatgpt.tokens.use.direct"));
-    assert.deepEqual(credentials.get("openai-account-2"), credential); assert.equal(exchanges, 1);
+    assert.deepEqual(credentials.get("openai-2"), credential); assert.equal(exchanges, 1);
     assert.equal(promptSignal!.aborted, true, "the native prompt's own cancellation was retained");
-    assert.equal((await models.getAuth("openai-account-2")).auth.apiKey, "synthetic-direct");
-    await models.logout("openai-account-2");
-    assert.equal(await models.getAuth("openai-account-2"), undefined, "no ambient paid fallback after logout");
+    assert.equal((await models.getAuth("openai-2")).auth.apiKey, "synthetic-direct");
+    await models.logout("openai-2");
+    assert.equal(await models.getAuth("openai-2"), undefined, "no ambient paid fallback after logout");
   } finally { globalThis.fetch = original; }
   const listener = createServer(); await new Promise<void>((resolve, reject) => { listener.once("error", reject); listener.listen(1455, "127.0.0.1", resolve); });
   await new Promise<void>(resolve => listener.close(() => resolve()));
 });
 
 test("issue92: native login cancellation joins its manual prompt and releases the callback listener", { skip: !native }, async () => {
-  const alias = cloneOpenAIChatGPTProvider(native, "openai-account-2", "https://api.openai.com/v1", () => { throw new Error("must not publish a cancelled login"); });
+  const alias = cloneOpenAIChatGPTProvider(native, "openai-2", "https://api.openai.com/v1", () => { throw new Error("must not publish a cancelled login"); });
   const controller = new AbortController(); let promptSignal: AbortSignal | undefined;
   const original = globalThis.fetch;
   globalThis.fetch = (async () => { throw new Error("cancelled login must not exchange a token"); }) as typeof fetch;

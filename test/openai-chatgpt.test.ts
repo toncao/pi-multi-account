@@ -25,13 +25,13 @@ test("new OpenAI OAuth is capability-gated, not inferred from a host version or 
 
 test("native clone retains Responses/model metadata, filtering, login options and prompt cancellation", async () => {
   const { provider, chat, calls } = nativeFixture();
-  const alias = cloneOpenAIChatGPTProvider(provider, "openai-account-2", "https://api.openai.com/v1", value => value);
+  const alias = cloneOpenAIChatGPTProvider(provider, "openai-2", "https://api.openai.com/v1", value => value);
   const signal = AbortSignal.timeout(5000), promptSignal = AbortSignal.timeout(5000);
   const interaction = { signal, notify() {}, async prompt(input: any) { assert.equal(input.signal, promptSignal); return "manual"; } };
   const options = { getDeviceId: () => "9d8b098f-04ef-4559-985f-86c1a60ca835", agentName: "Native host" };
   assert.deepEqual(await alias.auth.oauth.login(interaction, options), credential);
   assert.deepEqual(calls[0], [interaction, options]);
-  assert.deepEqual(alias.getModels()[0], { ...chat, provider: "openai-account-2" });
+  assert.deepEqual(alias.getModels()[0], { ...chat, provider: "openai-2" });
   assert.deepEqual(alias.getAllModels().map((model: any) => model.id), [chat.id]);
   assert.equal(alias.streamSimple(alias.getModels()[0], { messages: [] }, { signal }), "native-simple");
   assert.equal(calls.at(-1)[2].signal, signal);
@@ -43,8 +43,8 @@ test("native clone retains Responses/model metadata, filtering, login options an
 
 test("subscription aliases cannot inherit stored or ambient paid API keys", async () => {
   const { provider } = nativeFixture();
-  for (const base of ["https://api.openai.com/v1", "http://127.0.0.1:41977/openai-account-2/v1"]) {
-    const alias = cloneOpenAIChatGPTProvider(provider, "openai-account-2", base, value => value);
+  for (const base of ["https://api.openai.com/v1", "http://127.0.0.1:41977/openai-2/v1"]) {
+    const alias = cloneOpenAIChatGPTProvider(provider, "openai-2", base, value => value);
     for (const stored of [undefined, { type: "api_key", key: "real-paid-key" }, { type: "api_key", key: "pi-multi-account-proxy" }]) {
       let ambientReads = 0;
       const args = { credential: stored, signal: AbortSignal.timeout(1000), ctx: { env: async () => { ambientReads++; return "ambient-paid-key"; } } };
@@ -59,14 +59,14 @@ test("subscription aliases cannot inherit stored or ambient paid API keys", asyn
 
 test("native clone refuses a foreign URL or another slot's placeholder route", () => {
   const { provider } = nativeFixture();
-  for (const url of ["https://foreign.example/v1", "http://127.0.0.1:41977/openai-account-3/v1", "http://localhost:41977/openai-account-2/v1", "http://user@127.0.0.1:41977/openai-account-2/v1"]) {
-    assert.throws(() => cloneOpenAIChatGPTProvider(provider, "openai-account-2", url, value => value), /exact parent-owned/);
+  for (const url of ["https://foreign.example/v1", "http://127.0.0.1:41977/openai-3/v1", "http://localhost:41977/openai-2/v1", "http://user@127.0.0.1:41977/openai-2/v1"]) {
+    assert.throws(() => cloneOpenAIChatGPTProvider(provider, "openai-2", url, value => value), /exact parent-owned/);
   }
 });
 
 test("effective host/model overrides cannot dispatch a subscription grant to another route", () => {
   const { provider, calls } = nativeFixture();
-  const alias = cloneOpenAIChatGPTProvider(provider, "openai-account-2", "https://api.openai.com/v1", value => value);
+  const alias = cloneOpenAIChatGPTProvider(provider, "openai-2", "https://api.openai.com/v1", value => value);
   for (const patch of [{ baseUrl: "https://foreign.example/v1" }, { api: "openai-codex-responses" }, { provider: "openai" }]) {
     for (const method of ["stream", "streamSimple"]) assert.throws(() => alias[method]({ ...alias.getModels()[0], ...patch }, { messages: [] }, {}), /exact native Responses route/);
   }
@@ -79,17 +79,17 @@ test("direct credentials require issued client/scopes and survive shadow/restore
   assert.equal(isOpenAIChatGPTCredential({ ...credential, scopes: ["openid"] }), false);
   assert.equal(isOpenAIChatGPTCredential({ type: "api_key", key: "paid" }), false);
   const codex = { type: "oauth", access: "legacy", refresh: "legacy-refresh", accountId: "legacy-workspace" };
-  const original = { "openai-account-2": credential, "openai-codex": codex };
-  const shadow = applyShadowPlan("openai-account-2", original, {});
-  assert.deepEqual(shadow.auth["openai-account-2"], { type: "api_key", key: placeholderKeyFor("openai") });
+  const original = { "openai-2": credential, "openai-codex": codex };
+  const shadow = applyShadowPlan("openai-2", original, {});
+  assert.deepEqual(shadow.auth["openai-2"], { type: "api_key", key: placeholderKeyFor("openai") });
   assert.deepEqual(mergeParentAuth(shadow.auth, shadow.sidecar), original);
-  assert.deepEqual(applyRestorePlan("openai-account-2", shadow.auth, shadow.sidecar).auth, original);
+  assert.deepEqual(applyRestorePlan("openai-2", shadow.auth, shadow.sidecar).auth, original);
 });
 
 test("native Responses proxy is separate from Codex and refuses metered or unrelated endpoints", () => {
-  assert.equal(proxyFamilyFor("openai-account-2"), "openai");
-  assert.equal(proxyFamilyFor("openai-codex-account-2"), "codex");
-  const route = { slotId: "openai-account-2", family: "openai" as const };
+  assert.equal(proxyFamilyFor("openai-2"), "openai");
+  assert.equal(proxyFamilyFor("openai-codex-2"), "codex");
+  const route = { slotId: "openai-2", family: "openai" as const };
   const shaped = shapeUpstreamRequest({ route, rest: "/v1/responses", credential, headers: { authorization: "Bearer pi-multi-account-proxy", "chatgpt-account-id": "placeholder", originator: "pi", "content-type": "application/json" } });
   assert.equal(shaped.ok, true);
   if (shaped.ok) {
@@ -100,7 +100,7 @@ test("native Responses proxy is separate from Codex and refuses metered or unrel
   }
   for (const rest of ["/codex/responses", "/wham/usage", "/v1/classify", "/v1/images/generations", "/v1/../responses", "/v1/responses?redirect=elsewhere"]) assert.equal(shapeUpstreamRequest({ route, rest, credential, headers: {} }).ok, false, rest);
   assert.equal(shapeUpstreamRequest({ route, rest: "/v1/responses", credential: { type: "api_key", key: "paid" }, headers: {} }).ok, false);
-  assert.equal(usageFamily("openai-account-2"), undefined, "unknown usage must not call legacy Codex quota");
+  assert.equal(usageFamily("openai-2"), undefined, "unknown usage must not call legacy Codex quota");
 });
 
 test("native subscription payload shaping is immutable, narrow and rejects non-object requests", () => {
@@ -114,8 +114,8 @@ test("native subscription payload shaping is immutable, narrow and rejects non-o
 test("actual host contract either supplies native new OpenAI OAuth or remains gated", () => {
   const native = builtinProviders().find(provider => provider.id === "openai");
   if (!supportsOpenAIChatGPT(native)) return;
-  const clone = cloneOpenAIChatGPTProvider(native, "openai-account-2", "https://api.openai.com/v1", value => value);
+  const clone = cloneOpenAIChatGPTProvider(native, "openai-2", "https://api.openai.com/v1", value => value);
   assert.ok(clone.getModels().length > 0);
-  for (const model of clone.getAllModels()) { assert.equal(model.provider, "openai-account-2"); assert.equal(model.api, "openai-responses"); assert.ok(!model.type || model.type === "chat"); }
+  for (const model of clone.getAllModels()) { assert.equal(model.provider, "openai-2"); assert.equal(model.api, "openai-responses"); assert.ok(!model.type || model.type === "chat"); }
   assert.deepEqual(clone.getModels().map((model: any) => ({ ...model, provider: "openai" })), native!.getModels());
 });

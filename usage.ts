@@ -29,7 +29,7 @@ export type UsageSnapshot = {
 	/**
 	 * Which real account this is — the email the provider reports, when it reports one.
 	 *
-	 * Slot ids (`openai-codex-account-5`) are positions in a config file, not identities. With
+	 * Slot ids (`openai-codex-5`) are positions in a config file, not identities. With
 	 * several slots the position says nothing about whose quota is being spent, which is the fact
 	 * a person actually needs when deciding where to switch.
 	 */
@@ -125,17 +125,17 @@ function usageWindow(value: unknown, fallbackWindowSeconds?: number): UsageWindo
 }
 
 export function usageFamily(provider: string): UsageFamily | undefined {
-	if (provider === "openai-codex" || /^openai-codex-account-\d+$/.test(provider)) return "codex";
-	if (provider === "anthropic" || /^anthropic-account-\d+$/.test(provider)) return "anthropic";
-	if (provider === "ollama" || /^ollama-account-\d+$/.test(provider)) return "ollama";
-	if (provider === "cursor" || /^cursor-account-\d+$/.test(provider)) return "cursor";
-	if (provider === "alibaba" || /^alibaba-account-\d+$/.test(provider) || /^qwen/i.test(provider)) return "qwen";
-	if (provider === "kimi-coding" || /^kimi-coding-account-\d+$/.test(provider)) return "kimi-coding";
-	if (provider === "xai" || /^xai-account-\d+$/.test(provider)) return "xai";
-	if (provider === "zai-coding-cn" || /^zai-coding-cn-account-\d+$/.test(provider)) return "zai-coding-cn";
+	if (provider === "openai-codex" || /^openai-codex(?:-account)?-\d+$/.test(provider)) return "codex";
+	if (provider === "anthropic" || /^anthropic(?:-account)?-\d+$/.test(provider)) return "anthropic";
+	if (provider === "ollama" || /^ollama(?:-account)?-\d+$/.test(provider)) return "ollama";
+	if (provider === "cursor" || /^cursor(?:-account)?-\d+$/.test(provider)) return "cursor";
+	if (provider === "alibaba" || /^alibaba(?:-account)?-\d+$/.test(provider) || /^qwen/i.test(provider)) return "qwen";
+	if (provider === "kimi-coding" || /^kimi-coding(?:-account)?-\d+$/.test(provider)) return "kimi-coding";
+	if (provider === "xai" || /^xai(?:-account)?-\d+$/.test(provider)) return "xai";
+	if (provider === "zai-coding-cn" || /^zai-coding-cn(?:-account)?-\d+$/.test(provider)) return "zai-coding-cn";
 	if (
 		provider === "google-antigravity" ||
-		/^google-antigravity-account-\d+$/.test(provider)
+		/^google-antigravity(?:-account)?-\d+$/.test(provider)
 	)
 		return "antigravity";
 	return undefined;
@@ -1326,7 +1326,7 @@ export async function fetchUsageSnapshot(
 }
 
 export function providerUsageLabel(provider: string): string {
-	const index = provider.match(/-account-(\d+)$/)?.[1];
+	const index = provider.match(/(?:-account)?-(\d+)$/)?.[1];
 	if (provider.startsWith("openai-codex")) return index ? `Codex A${index}` : "Codex";
 	if (provider.startsWith("anthropic")) return index ? `Claude A${index}` : "Claude";
 	if (provider.startsWith("ollama")) return index ? `Ollama A${index}` : "Ollama";

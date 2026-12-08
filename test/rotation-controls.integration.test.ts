@@ -115,7 +115,7 @@ ModelRuntime.prototype.logout = async function(provider, options) {
 			modelTarget = `opencode-go/${goModel.id}`;
 			assert.match(await first.command(`exclude ${modelTarget}`), /excluded.*from rotation/);
 			assert.match(await first.command("exclude opencode-go"), /excluded opencode-go from rotation/);
-			assert.match(await first.command("exclude kimi-coding-account-2"), /excluded kimi-coding-account-2 from rotation/);
+			assert.match(await first.command("exclude kimi-coding-2"), /excluded kimi-coding-2 from rotation/);
 			assert.equal(readFileSync(authPath, "utf8"), authBefore);
 			assert.equal(readFileSync(modelsPath, "utf8"), modelsBefore);
 			const after = await first.request("get_available_models");
@@ -130,7 +130,7 @@ ModelRuntime.prototype.logout = async function(provider, options) {
 			await second.request("get_commands");
 			const status = await second.command("status");
 			assert.doesNotMatch(status.split("\n").find((line) => line.startsWith("Rotation (")) ?? "", /opencode-go/);
-			assert.match(status, /Excluded providers: opencode-go, kimi-coding-account-2/);
+			assert.match(status, /Excluded providers: opencode-go, kimi-coding-2/);
 			assert.match(status, /Excluded models: opencode-go\//);
 			await second.command("include opencode-go");
 			assert.deepEqual(JSON.parse(readFileSync(configPath, "utf8")).excludedModels, [modelTarget]);
@@ -171,7 +171,7 @@ ModelRuntime.prototype.logout = async function(provider, options) {
 			assert.match(cacheFault, /local model list could not be fully refreshed/);
 			assert.equal(JSON.parse(readFileSync(authPath, "utf8"))["opencode-go"], undefined);
 			assert.deepEqual(readFileSync(logoutLog, "utf8").trim().split("\n"), ["opencode-go", "opencode-go", "opencode-go"]);
-			assert.match(await second.command("remove kimi-coding-account-2"), /no stored credential/);
+			assert.match(await second.command("remove kimi-coding-2"), /no stored credential/);
 			assert.equal(readFileSync(modelsPath, "utf8"), modelsBefore);
 			assert.deepEqual(JSON.parse(readFileSync(configPath, "utf8")).fixtureSetting, { keep: true });
 		} finally { await second.stop(); }

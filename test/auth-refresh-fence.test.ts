@@ -22,8 +22,8 @@ for (const fault of ["abort", "replace-lock", "foreign-sidecar-write"]) {
     const root = mkdtempSync(join(tmpdir(), "pim-auth-fence-"));
     const auth = join(root, "auth.json"), sidecar = join(root, "sidecar.json");
     const placeholder = { type: "api_key", key: "fixture-proxy-placeholder" };
-    writeFileSync(auth, JSON.stringify({ "anthropic-account-2": placeholder }));
-    writeFileSync(sidecar, JSON.stringify({ "anthropic-account-2": credential("old") }));
+    writeFileSync(auth, JSON.stringify({ "anthropic-2": placeholder }));
+    writeFileSync(sidecar, JSON.stringify({ "anthropic-2": credential("old") }));
     const controller = new AbortController();
     let enter!: () => void, finish!: () => void;
     const started = new Promise<void>(resolve => { enter = resolve; });
@@ -33,7 +33,7 @@ for (const fault of ["abort", "replace-lock", "foreign-sidecar-write"]) {
       const pending = (transactions as any).mutateProxyAuthAsync(auth, sidecar, async (current: any, recovery: any, signal: AbortSignal) => {
         assert.ok(signal instanceof AbortSignal);
         enter(); await complete; // Even a noncooperating callback must be joined before unlock.
-        return { auth: current, sidecar: { ...recovery, "anthropic-account-2": credential("stale-refresh") }, changed: true };
+        return { auth: current, sidecar: { ...recovery, "anthropic-2": credential("stale-refresh") }, changed: true };
       }, "shadow", { signal: controller.signal }).finally(() => { settled = true; });
       const rejected = assert.rejects(pending, /abort|lock|changed|compromis/i);
       await started;
@@ -41,14 +41,14 @@ for (const fault of ["abort", "replace-lock", "foreign-sidecar-write"]) {
       else if (fault === "replace-lock") {
         rmSync(`${auth}.lock`, { recursive: true });
         foreignRelease = await lockfile.lock(auth, { realpath: false });
-        writeFileSync(sidecar, JSON.stringify({ "anthropic-account-2": credential("winner") }));
-      } else writeFileSync(sidecar, JSON.stringify({ "anthropic-account-2": credential("winner") }));
+        writeFileSync(sidecar, JSON.stringify({ "anthropic-2": credential("winner") }));
+      } else writeFileSync(sidecar, JSON.stringify({ "anthropic-2": credential("winner") }));
       await sleep(30);
       assert.equal(settled, false, "cancellation/compromise cannot release while callback work is unjoined");
       finish(); await rejected;
       if (foreignRelease) assert.equal(existsSync(`${auth}.lock`), true, "a stale release cannot remove the replacement holder's lock");
-      assert.deepEqual(read(auth), { "anthropic-account-2": placeholder });
-      assert.deepEqual(read(sidecar), { "anthropic-account-2": credential(fault === "abort" ? "old" : "winner") });
+      assert.deepEqual(read(auth), { "anthropic-2": placeholder });
+      assert.deepEqual(read(sidecar), { "anthropic-2": credential(fault === "abort" ? "old" : "winner") });
     } finally { finish?.(); await foreignRelease?.(); rmSync(root, { recursive: true, force: true }); }
   });
 }

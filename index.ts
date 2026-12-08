@@ -7,7 +7,7 @@
  *   (Anthropic Claude Pro/Max, OpenAI/ChatGPT Codex, and Qwen/Alibaba) and
  *   builds the failover rotation dynamically — no manual config editing.
  * - Pre-registers a pool of login slots so `/login` can offer numbered account
- *   targets such as `anthropic-account-3` and `openai-codex-account-5`.
+ *   targets such as `anthropic-3` and `openai-codex-5`.
  * - Drops an account from the rotation the moment its token is expired or its
  *   authorization is revoked, and restores it automatically once you re-login.
  * - On a quota/rate-limit (429/402/403) it marks the account on cooldown and
@@ -15,7 +15,7 @@
  *   queuing a safe continuation prompt.
  *
  * Anthropic OAuth (Claude Pro/Max) works out of the box: this package enables
- * OAuth login on the base `anthropic` provider and on every `anthropic-account-*`
+ * OAuth login on the base `anthropic` provider and on every `anthropic-*`
  * alias. The running host owns the Anthropic protocol, client identity and billing metadata.
  *
  * Config:  ~/.pi/agent/provider-failover.json
@@ -32,6 +32,7 @@ import { prepareNativeRecovery, recoveryBudget, guardRecoveryCommit, RecoveryRet
 import { recoveryProviderAPI, hasRecoveryAdmission, type RecoveryProviderCoverage } from "./recovery-provider.ts";
 import { mutateProxyAuth, mutateProxyAuthAsync } from "./auth-file-transaction.ts";
 import { registerGoogleConnection } from "./google-connect.ts";
+import { migrateLegacySlotIds } from "./legacy-slot-migration.ts";
 import { mergeStateDeltas, mutateStateFile } from "./state-file-transaction.ts";
 import { normalizeModelPins, persistModelPin, validModelPinScope } from "./model-pins.ts";
 import { assertOpenAIChatGPTConfiguration, cloneOpenAIChatGPTProvider, isOpenAIChatGPTCredential, OPENAI_CHATGPT_URL, supportsOpenAIChatGPT } from "./openai-chatgpt.ts";
@@ -404,10 +405,9 @@ type ProviderFailoverConfig = {
 	followLastSuccessfulModel?: boolean;
 	/**
 	 * Manage the Kimi coding family at all. Unlike anthropic/codex, the kimi family pre-creates a
-	 * spare `kimi-coding-account-2` slot with no credential behind it so the next interactive
-	 * `/login` has somewhere to land, and that spare is re-published into models.json on every run.
-	 * Off is for someone who never intends to log a Kimi account in and does not want the slot
-	 * regenerated.
+	 * spare `kimi-coding-2` slot with no credential behind it so the next interactive `/login` has
+	 * somewhere to land, and that spare is re-published into models.json on every run. Off is for
+	 * someone who never intends to log a Kimi account in and does not want the slot regenerated.
 	 */
 	includeKimi?: boolean;
 	/**
@@ -846,7 +846,7 @@ function slotsAsAChildSeesThem(
 					: credentialType === "api_key"
 						? "api_key"
 						: "none",
-			builtin: !/-account-\d+$/.test(slotId) && entry === undefined,
+			builtin: !/(?:-account)?-\d+$/.test(slotId) && entry === undefined,
 			publishedApiKey: typeof entry?.apiKey === "string" ? entry.apiKey : undefined,
 			publishedBaseUrl: typeof entry?.baseUrl === "string" ? entry.baseUrl : undefined,
 		});
@@ -960,7 +960,7 @@ function nativeModelEntries(models: unknown[]): NativeModelEntry[] {
 
 /**
  * Provision a rotation slot into Pi's OWN static provider registry (models.json)
- * so any bare `pi -p` child resolves `kimi-coding-account-2/k3` or
+ * so any bare `pi -p` child resolves `kimi-coding-2/k3` or
  * `cursor/cursor-grok-4.6` WITHOUT this extension loaded. Written ONLY here:
  * at slot login/discovery — never on failover, rotation, or limit events.
  * Failover state lives in provider-failover-state.json, our own file.
@@ -2427,7 +2427,7 @@ function codexWorkspaceMembershipIdentity(entry: AuthEntry): string | undefined 
  *     account are not deterministically identifiable from auth.json alone.
  */
 function accountIdentity(entry: AuthEntry, providerId?: string): string | undefined {
-	if (/^openai(?:-account-\d+)?$/.test(providerId ?? "") && isOpenAIChatGPTCredential(entry)) {
+	if (/^openai(?:(?:-account)?-\d+)?$/.test(providerId ?? "") && isOpenAIChatGPTCredential(entry)) {
 		const identity = accountIdentity(entry);
 		return identity ? `openai-subscription:${identity}` : undefined;
 	}
@@ -2547,7 +2547,7 @@ function resolveRemoveTarget(
 	const parsed = parseTarget(trimmed);
 	// Removing one model must never silently delete its provider's credential.
 	if (!parsed || parsed.modelId) return undefined;
-	if (/-account-\d+$/.test(trimmed) || isCursorProviderId(trimmed)) {
+	if (/(?:-account)?-\d+$/.test(trimmed) || isCursorProviderId(trimmed)) {
 		return Object.hasOwn(auth, trimmed) ? trimmed : undefined;
 	}
 
@@ -2575,26 +2575,26 @@ function classifyProvider(
 	id: string,
 	qwenProvider: string,
 ): ProviderFamily | undefined {
-	if (id === ANTHROPIC_BASE || /^anthropic-account-\d+$/.test(id))
+	if (id === ANTHROPIC_BASE || /^anthropic(?:-account)?-\d+$/.test(id))
 		return "anthropic";
-	if (id === CODEX_BASE || /^openai-codex-account-\d+$/.test(id))
+	if (id === CODEX_BASE || /^openai-codex(?:-account)?-\d+$/.test(id))
 		return "openai-codex";
-	if (/^openai-account-\d+$/.test(id) || (id === "openai" && readAuthFile()[id]?.type === "oauth"))
+	if (/^openai(?:-account)?-\d+$/.test(id) || (id === "openai" && readAuthFile()[id]?.type === "oauth"))
 		return "openai"; // Base API keys retain the metered/unmanaged billing policy.
 	if (
 		id === qwenProvider ||
-		new RegExp(`^${escapeRegex(qwenProvider)}-account-\\d+$`).test(id) ||
+		new RegExp(`^${escapeRegex(qwenProvider)}(?:-account)?-\\d+$`).test(id) ||
 		/^qwen/i.test(id)
 	)
 		return "qwen";
 	if (
 		id === OLLAMA_BASE ||
-		/^ollama-account-\d+$/.test(id) ||
+		/^ollama(?:-account)?-\d+$/.test(id) ||
 		/^ollama/i.test(id)
 	)
 		return "ollama";
 	if (isCursorProviderId(id)) return "cursor";
-	if (id === "kimi-coding" || /^kimi-coding-account-\d+$/.test(id))
+	if (id === "kimi-coding" || /^kimi-coding(?:-account)?-\d+$/.test(id))
 		return "kimi-coding";
 	return undefined;
 }
@@ -2603,8 +2603,44 @@ function escapeRegex(s: string): string {
 	return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/**
+ * Rename any surviving `<provider>-account-<N>` slot to `<provider>-<N>` before anything
+ * reads the config, the state, or the credential store.
+ *
+ * Every matcher here accepts both spellings, so an un-migrated install keeps working — but
+ * it keeps DISPLAYING the old name, and an install that has logged in since the rename ends
+ * up listing `anthropic-account-2` beside `anthropic-3`: one numbering scheme, two spellings,
+ * in `/login`, `/model`, `switch`, and every failover notice. Reading the qwen provider name
+ * straight from the raw config (rather than waiting for `loadConfig`) is what lets this run
+ * first; the config file is one of the files being rewritten.
+ */
+function runLegacySlotMigration(): ReturnType<typeof migrateLegacySlotIds> | undefined {
+	try {
+		const raw = existsSync(CONFIG_PATH)
+			? (JSON.parse(readFileSync(CONFIG_PATH, "utf8")) as ProviderFailoverConfig)
+			: undefined;
+		const qwenProvider =
+			typeof raw?.qwenProvider === "string" && raw.qwenProvider.trim()
+				? raw.qwenProvider.trim()
+				: DEFAULT_QWEN_PROVIDER;
+		return migrateLegacySlotIds(
+			{
+				auth: AUTH_PATH,
+				sidecar: PROXY_OAUTH_PATH,
+				models: MODELS_CONFIG_PATH,
+				state: STATE_PATH,
+				config: CONFIG_PATH,
+			},
+			(id) => classifyProvider(id, qwenProvider) !== undefined,
+		);
+	} catch {
+		// Cosmetic migration only — never block session start over a slot's spelling.
+		return undefined;
+	}
+}
+
 function slotIndex(id: string): number {
-	const m = id.match(/-account-(\d+)$/);
+	const m = id.match(/(?:-account)?-(\d+)$/);
 	return m ? Number(m[1]) : 1; // base provider counts as slot 1
 }
 
@@ -2627,7 +2663,17 @@ function slotId(
 						: family === "cursor"
 							? CURSOR_BASE
 							: OLLAMA_BASE;
-	return index <= 1 ? base : `${base}-account-${index}`;
+	return index <= 1 ? base : `${base}-${index}`;
+}
+
+export function isManagedAliasSlot(
+	provider: string,
+	qwenProvider: string = DEFAULT_QWEN_PROVIDER,
+): boolean {
+	const family = classifyProvider(provider, qwenProvider);
+	if (!family) return false;
+	const base = slotId(family, 1, qwenProvider);
+	return provider !== base && new RegExp(`^${escapeRegex(base)}(?:-account)?-\\d+$`).test(provider);
 }
 
 function ref(provider: string, modelId: string): ModelRef {
@@ -2695,7 +2741,7 @@ export function sameModelIdentity(
 type ModelQualityBand = "apex" | "frontier" | "balanced" | "fast";
 
 function baseProviderId(provider: string | undefined): string {
-	return String(provider ?? "").toLowerCase().replace(/-account-\d+$/, "");
+	return String(provider ?? "").toLowerCase().replace(/(?:-account)?-\d+$/, "");
 }
 
 function apexIdentity(modelId: string | undefined): "astra" | "fable" | undefined {
@@ -2746,9 +2792,9 @@ export function modelQualityBand(modelId: string | undefined, provider?: string)
 	return undefined;
 }
 
-/** Family when we know one; otherwise the un-numbered provider id (`zai` from `zai-account-2`). */
+/** Family when we know one; otherwise the un-numbered provider id (`zai` from `zai-2`). */
 function accountGroup(id: string, qwenProvider: string): string {
-	return classifyProvider(id, qwenProvider) ?? id.replace(/-account-\d+$/, "");
+	return classifyProvider(id, qwenProvider) ?? id.replace(/(?:-account)?-\d+$/, "");
 }
 
 // ---------------------------------------------------------------------------
@@ -3268,7 +3314,7 @@ function qwenModelDef(id: string, providerId: string) {
 }
 
 /**
- * Register an API-key provider slot (ollama-account-2, alibaba-account-3, ...).
+ * Register an API-key provider slot (ollama-2, alibaba-3, ...).
  * Unlike OAuth slots, these never log in interactively — the user adds them by
  * placing a key in auth.json (type "api_key", key "sk-..."). Discovery then
  * picks the slot up exactly like a Codex/Anthropic alias.
@@ -3444,8 +3490,13 @@ function cooldownFromHeaders(headers: Record<string, string>) {
 }
 
 const RETRY_PHRASE =
-	/\btry again in\s*~?\s*(\d+(?:\.\d+)?)\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|[smhd])\b/i;
+	/\btry again in\s*~?\s*(\d+(?:\.\d+)?)\s*(milliseconds?|msecs?|ms|seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|[smhd])\b/i;
 const RETRY_UNIT_MS: Record<string, number> = {
+	ms: 1,
+	msec: 1,
+	msecs: 1,
+	millisecond: 1,
+	milliseconds: 1,
 	s: 1_000,
 	sec: 1_000,
 	secs: 1_000,
@@ -3773,7 +3824,7 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 		(pi.registerProvider as any)(clone);
 	}
 	function registerSlotModels(provider: string, models: any[]) {
-		if (/^openai-account-\d+$/.test(provider) && nativeOpenAI) {
+		if (/^openai(?:-account)?-\d+$/.test(provider) && nativeOpenAI) {
 			registerOpenAISlot(provider, numberedOpenAIBaseUrl(provider), models);
 		} else pi.registerProvider(provider, { models } as any);
 	}
@@ -3835,6 +3886,8 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 	let modelPreferenceChanged = !hasExplicitCliSelection;
 	let thinkingPreferenceChanged = !hasExplicitCliSelection;
 	const sessionInstanceId = `${process.pid}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
+	// Before ANY of the four state files is read: one numbering scheme, one spelling.
+	const legacySlotMigration = runLegacySlotMigration();
 	let config = loadConfig();
 	let recoveryContext: any;
 	let recoveryTarget: string | undefined;
@@ -3876,6 +3929,12 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 	let manualRouteOwnsErrors = false;
 	const automaticFailoverEnabled = () => config.enabled && !subagentChild && !sessionClosed;
 	debugLogEnabled = config.debugLog;
+	if (legacySlotMigration && legacySlotMigration.renamed.length > 0)
+		logEvent("legacy_slot_ids_migrated", {
+			renamed: legacySlotMigration.renamed.map((r) => `${r.from}→${r.to}`),
+			files: legacySlotMigration.files,
+			failed: legacySlotMigration.failed,
+		});
 	let configuredFallbacks = config.fallbacks.slice();
 	let persistedState = loadState();
 	let lastSavedState = structuredClone(persistedState);
@@ -3900,11 +3959,23 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 	// and a caller that falls back to "just use the session model" silently starts
 	// running on whichever account rotation happens to be on. That is invisible from
 	// here and undebuggable from there. Slots we invented are ours to narrow —
-	// nothing else in Pi knows the name `openai-codex-account-3` — and every model
+	// nothing else in Pi knows the name `openai-codex-3` — and every model
 	// Pi knows independently stays resolvable by reference while the filter is on.
 	let onlyActiveModels = config.onlyActive;
 	/** Models of the providers WE hid, freshest copy — the only way back. */
 	const hiddenProviderModels = new Map<string, any[]>();
+
+	/**
+	 * A provider that exists only because this extension registered an alias for
+	 * a managed family base. A bare `-N` suffix is not ownership proof: custom
+	 * providers may use that spelling too. Kept for the
+	 * only-active filter's boundary even though the current filter is a no-op:
+	 * the day it re-narrows, this is the line between our slots and everyone
+	 * else's providers.
+	 */
+	function isOwnRotationSlot(provider: string): boolean {
+		return isManagedAliasSlot(provider, config.qwenProvider);
+	}
 
 	function unhideProvider(provider: string) {
 		const models = hiddenProviderModels.get(provider);
@@ -4197,7 +4268,7 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 	let registryAnthropicModelOrder: string[] = [];
 	// Live Ollama Cloud catalog (`GET https://ollama.com/v1/models`). Unlike Codex, Ollama
 	// publishes a single account-agnostic catalog per API key, so one fetch covers the base
-	// provider and every cloned `ollama-account-N` slot. Bare ids (e.g. `kimi-k3`) are
+	// provider and every cloned `ollama-N` slot. Bare ids (e.g. `kimi-k3`) are
 	// registered verbatim — Ollama Cloud accepts them as-is.
 	let discoveredOllamaModelIds: string[] = [];
 	let ollamaCatalogFetchedAt = 0;
@@ -6498,14 +6569,13 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 	function syncRegisteredSlots(auth: Record<string, AuthEntry>, ctx?: any) {
 		// Cursor is the one family whose provider lives in a separate, optional repo. Unlike
 		// anthropic/codex/qwen/ollama — which only ever create slots backed by a real auth
-		// entry — cursor used to conjure a spare `cursor-account-2` out of nothing, so /login
+		// entry — cursor used to conjure a spare `cursor-2` out of nothing, so /login
 		// offered a slot no provider could serve. Only offer cursor slots once the provider
 		// is actually on disk.
 		// Kimi is gated the same way for a different reason: the family always pre-creates a
 		// credential-less spare slot (see below) and republishes it into models.json every run, so a
-		// user with no Kimi account can never get rid of `kimi-coding-account-2`.
-		// `includeKimi: false` is the off switch; it defaults to true, so existing installs are
-		// unaffected.
+		// user with no Kimi account can never get rid of `kimi-coding-2`. `includeKimi: false` is the
+		// off switch; it defaults to true, so existing installs are unaffected.
 		const cursorAvailable = config.includeCursor && isCursorProviderInstalled();
 		const families: ProviderFamily[] = [
 			"anthropic",
@@ -6957,7 +7027,7 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 			models = models.filter((model: any) => {
 				// The dual-auth base provider is not a subscription sibling when it
 				// holds a paid key. Generic discovery/priority/pins are not billing consent.
-				const sourceSubscription = /^openai-account-\d+$/.test(currentModel?.provider ?? "") ||
+				const sourceSubscription = /^openai(?:-account)?-\d+$/.test(currentModel?.provider ?? "") ||
 					isOpenAIChatGPTCredential(readAuthFile()[currentModel?.provider]);
 				if (sourceSubscription && baseProviderId(model.provider) === "openai" &&
 					!isOpenAIChatGPTCredential(readAuthFile()[model.provider]) &&
@@ -10253,13 +10323,13 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 			}
 			// Remove all numbered alias slots through Pi's locked credential API so `/multi-account add`
 			// starts fresh at account-2 without overwriting a concurrent login or refresh. Keep base
-			// providers (no -account-N suffix) and unrelated providers (openrouter, deepseek, zai, etc.).
+			// providers (no -N suffix) and unrelated providers (openrouter, deepseek, zai, etc.).
 			const removedSlots = [
 				...new Set([
 					...Object.keys(readAuthFileRaw()),
 					...Object.keys(readProxyOAuthSidecar()),
 				]),
-			].filter((id) => /-account-\d+$/.test(id));
+			].filter((id) => isOwnRotationSlot(id));
 			let failedSlotRemovals = 0;
 			for (const id of removedSlots) {
 				if (!(await removeAuthSlot(ctx, id, false, false))) failedSlotRemovals++;
@@ -10569,7 +10639,7 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 		/**
 		 * Resolve what the user typed to a real slot.
 		 *
-		 * The slot ids are internal (`kimi-coding`, `openai-codex-account-6`) and `switch` demanded
+		 * The slot ids are internal (`kimi-coding`, `openai-codex-6`) and `switch` demanded
 		 * one exactly, so the only command that reaches a chosen account directly answered
 		 * `unknown provider "kimi"` to the name a person would actually type — leaving `next` and
 		 * its walk through every spent account as the only way there. An exact id always wins; a
@@ -12762,7 +12832,7 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 		await ctx.modelRegistry.refresh?.({ allowNetwork: false });
 		if (sessionClosed || chainEpoch !== startEpoch) return;
 		let kimiChanged = false;
-		for (const id of registeredSlots) if (/^kimi-coding-account-\d+$/.test(id)) {
+		for (const id of registeredSlots) if (/^kimi-coding(?:-account)?-\d+$/.test(id)) {
 			if (updateKimiSlot(id,ctx)) kimiChanged = true;
 		}
 		if (kimiChanged) {
@@ -13642,7 +13712,7 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 				failedModel,
 				`assistant error: ${errorText.slice(0, 120)}`,
 				cooldownMs,
-				{ waitForQuotaRecovery: true, ...(/^google-antigravity(?:-account-\d+)?$/.test(provider) ? { scope: "model" as const } : {}) },
+				{ waitForQuotaRecovery: true, ...(/^google-antigravity(?:(?:-account)?-\d+)?$/.test(provider) ? { scope: "model" as const } : {}) },
 			);
 			return;
 		}
@@ -13762,17 +13832,17 @@ export default function piMultiAccount(pi: ExtensionAPI) {
 				const credential = rejectDuplicateLogin(id, await login(...args));
 				args[0].signal.throwIfAborted();
 				const number = id === base ? 1 : Number(id.slice(id.lastIndexOf("-") + 1));
-				if (number < config.maxAccountsPerProvider) register(`${base}-account-${number + 1}`);
+				if (number < config.maxAccountsPerProvider) register(`${base}-${number + 1}`);
 				return credential;
 			};
 			(pi.registerProvider as any)(provider); registered.set(id, provider);
 		};
 		register(base);
 		let highest = auth[base] ? 1 : 0;
-		for (const id of Object.keys(auth)) if (/^google-antigravity-account-[1-9]\d*$/.test(id)) {
+		for (const id of Object.keys(auth)) if (/^google-antigravity(?:-account)?-[1-9]\d*$/.test(id)) {
 			register(id); highest = Math.max(highest, Number(id.slice(id.lastIndexOf("-") + 1)));
 		}
-		if (highest && highest < config.maxAccountsPerProvider) register(`${base}-account-${highest + 1}`);
+		if (highest && highest < config.maxAccountsPerProvider) register(`${base}-${highest + 1}`);
 		for (const [id] of registered) {
 			const entry = auth[id] as any;
 			if (entry?.catalog && Array.isArray(entry.catalog) && entry.catalog.length > 0) {
